@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "577049669721",
+    "project_id": "rec-26ce2090",
+    "storage_bucket": "rec-26ce2090.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:577049669721:android:b47e0720ade14a705b8148",
+        "android_client_info": {
+          "package_name": "com.example.edittana"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCyesgmjr4HnQOiwGUq9Vei4PDNEGJsIb4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
