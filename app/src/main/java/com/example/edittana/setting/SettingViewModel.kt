@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import android.text.format.Formatter
 import android.widget.Toast
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +30,11 @@ data class SettingUiState(
     val autoPrint: Boolean = false,
     // State ควบคุมการขยาย/หด
     val isPrinterCardExpanded: Boolean = false,
-    val isReceiptCardExpanded: Boolean = false
+    val isReceiptCardExpanded: Boolean = false,
+    val itemCornerRadius: Int = 8,
+    val itemBorderColor: Long = Color.Gray.value.toLong(), // สีขอบ
+    val itemButtonColor: Long = Color.Blue.value.toLong(), // สีปุ่ม
+    val itemLayout: String = "COLUMN", // รูปแบบ Layout
 )
 
 class SettingViewModel(application: Application) : AndroidViewModel(application) {
@@ -59,6 +64,10 @@ class SettingViewModel(application: Application) : AndroidViewModel(application)
     val cuionText = settingsManager.getReceiptCuion()
 
     // *** เพิ่ม Log ตรงนี้เพื่อตรวจสอบค่าที่อ่านได้ ***
+
+    fun onBorderColorChange(color: Color) { _uiState.update { it.copy(itemBorderColor = color.value.toLong()) } }
+    fun onButtonColorChange(color: Color) { _uiState.update { it.copy(itemButtonColor = color.value.toLong()) } }
+    fun onLayoutChange(layout: String) { _uiState.update { it.copy(itemLayout = layout) } }
 
 
     fun onIpChange(newIp: String) {
@@ -103,7 +112,9 @@ class SettingViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
-
+    fun onCornerRadiusChange(radius: Int) {
+        _uiState.update { it.copy(itemCornerRadius = radius) }
+    }
     // --- แก้ไขฟังก์ชัน saveSettings ให้บันทึกทุกอย่าง ---
     fun saveSettings() {
         val ip = _uiState.value.printerIp

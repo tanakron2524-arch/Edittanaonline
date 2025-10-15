@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.edittana.CartViewModel
 import com.example.edittana.CashTransactionHelper
 import com.example.edittana.ProductViewModel
 import com.example.edittana.SerializableProduct
@@ -94,6 +95,7 @@ private const val FILTER_PAY = "จ่าย"
 fun PayScreen(
     onNavigateUp: () -> Unit,
     productViewModel: ProductViewModel = viewModel(),
+    cartViewModel: CartViewModel = viewModel()
 ) {
     val uiState by productViewModel.uiState.collectAsState()
     val paymentMethods = listOf("เงินสด", "โอน") // ตัวอย่าง
@@ -171,9 +173,9 @@ fun PayScreen(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = {
-                productViewModel.onShowAddProductDialogChange(true)
+                productViewModel.onEditProductRequest(null)
             }) {
-                Icon(Icons.Filled.Add, "เพิ่มสินค้าใหม่")
+                Icon(Icons.Filled.Add, "เพิ่มรายจ่ายใหม่")
             }
         }
     ) { paddingValues ->
@@ -248,46 +250,24 @@ fun PayScreen(
             )
         }
     }
-    if (uiState.showAddProductDialog) {
+    // --- (แก้ไข) ส่วนไดอะล็อกสำหรับ "เพิ่มรายจ่าย" ---
+    if (uiState.showEditProductDialog) { // <-- 1. ใช้ State ที่ถูกต้อง
         AddPayDialog(
             onDismissRequest = {
-                Log.d("PayScreen_SimplifiedDialog", "Dialog Dismiss Requested")
-                productViewModel.onShowAddProductDialogChange(false)
-                // เมื่อใช้สำหรับ "เพิ่ม" เท่านั้น การเคลียร์ productToEdit อาจจะไม่จำเป็นที่นี่
-                // เพราะ ViewModel ควรจัดการให้ productToEdit เป็น null ก่อนจะแสดง Dialog นี้
+                // 2. เรียกฟังก์ชันปิดไดอะล็อกที่ถูกต้อง
+                productViewModel.onDismissEditProductDialog()
             },
             onConfirmAddProduct = { nameFromDialog, priceFromDialog ->
-                // Dialog นี้ใช้สำหรับ "เพิ่ม" สินค้าเท่านั้น
-
-                // 1. กำหนดค่าสำหรับ nickname:
-                //    สำหรับ "การเพิ่ม" คุณอาจจะใช้ชื่อสินค้าเป็น nickname,
-                //    หรือค่าว่าง, หรือค่า default ที่กำหนดไว้
-                val nicknameValue = nameFromDialog // หรือ "" หรือ "default_nickname_for_add"
-
-                // 2. กำหนดค่าสำหรับ group:
-                //    สำหรับ "การเพิ่ม" อาจจะเป็น null, หรือหมวดหมู่ default,
-                //    หรือดึงมาจาก context ปัจจุบันของ PayScreen (เช่น activeFilter)
-                val groupValue: String? ="จ่าย"
-                // ตัวอย่าง: ถ้า activeFilter คือ "อาหาร" groupValue จะเป็น "อาหาร"
-                // ถ้า activeFilter คือ "ทั้งหมด" (FILTER_ALL) หรือไม่มีการกรอง, groupValue จะเป็น "สินค้าทั่วไป"
-                // ปรับ "สินค้าทั่วไป" ให้เป็นค่า default ที่เหมาะสมกับระบบของคุณ
-                val price:Double = priceFromDialog
-                // 3. กำหนดค่าสำหรับ imageUrl:
-                val imageUrlValue: String? = null // โดยทั่วไปเป็น null สำหรับการเพิ่มแบบง่าย
-
-                // เรียก addProduct เพื่อเพิ่มสินค้าใหม่
+                // เรียกฟังก์ชัน addProduct ใน ViewModel
                 productViewModel.addProduct(
-                    nickname = nicknameValue,
+                    nickname = nameFromDialog, // ใช้ชื่อเต็มเป็นชื่อย่อไปก่อน
                     name = nameFromDialog,
                     price = priceFromDialog,
-                    group = groupValue,
-                    imageUrl = imageUrlValue
+                    group = "จ่าย", // บังคับให้เป็นหมวด "จ่าย"
+                    imageUrl = null
                 )
-
-                Log.i("PayScreen_AddPayDialog", "Product Added: Name='$nameFromDialog', Price=$priceFromDialog, Nickname='$nicknameValue', Group='$groupValue'")
-
-                // ปิด Dialog หลังจากการเพิ่มสินค้าสำเร็จ
-                productViewModel.onShowAddProductDialogChange(false)
+                // 3. ปิดไดอะล็อกหลังจากเพิ่มสำเร็จ
+                productViewModel.onDismissEditProductDialog()
             }
         )
     }
@@ -333,24 +313,23 @@ fun PayScreen(
                         val quantity = enteredValue.toDoubleOrNull()
                         val productToAdd = productForSave
 
-                        if (productToAdd != null && quantity != null && quantity > 0) {
-                            // มีทั้งจำนวนและวิธีการชำระเงินแล้ว!
-                            productViewModel.addItemToCart(
 
-                                productToAdd.nickname,
-                                productToAdd.name,
-                                productToAdd.price,
-                                quantity,
-                                2
-                            ) // หรืออาจจะไม่จำเป็นถ้า confirmAndSaveCart จัดการได้
-                            val type=activeFilter
-                            productViewModel.saveAndPrintCart(
-                                cartIndex = 2,
-                                type = type,
-                                paymentMethod = selectedPaymentMethodState, // <--- ใช้ payment method ที่เลือก
-                                note = ""
+                        if (productToAdd != null && quantity != null && quantity > 0) {
+                            // --- (1) เพิ่มของเข้าตะกร้าที่ 3 โดยใช้ CartViewModel ---
+                            cartViewModel.addItemToCart(
+                                product = productToAdd,
+                                quantity = 1.0, // สำหรับรายการจ่าย/ขายด่วน ให้ถือว่าจำนวนเป็น 1
+                                price = quantity,    // และราคาคือยอดเงินที่กรอก
+                                targetCartIndex = 2 // ใช้ตะกร้าที่ 3 สำหรับรายการด่วน
                             )
-                            showProductDialog = false // ปิด Dialog หลังทำรายการเสร็จ
+                            // --- (2) บันทึกตะกร้าที่ 3 ทันที โดยใช้ CartViewModel ---
+                            cartViewModel.saveAndPrintCart(
+                                type = activeFilter,
+                                note = "", // อาจจะเพิ่มช่องใส่โน้ตในอนาคต
+                                paymentMethod = selectedPaymentMethodState,
+                                cartIndex = 2
+                            )
+                            showProductDialog = false // ปิด Dialog
                         } else {
                             // แจ้งเตือนถ้าจำนวนไม่ถูกต้อง
                             // Toast.makeText(context, "กรุณากรอกจำนวนให้ถูกต้อง", Toast.LENGTH_SHORT).show()

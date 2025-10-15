@@ -2,6 +2,7 @@ package com.example.edittana
 
 
 
+import CartItemRow
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -27,12 +28,16 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -41,13 +46,13 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -79,14 +83,14 @@ enum class EntryMode {
 @Composable
 fun BuyScreen(
     productViewModel: ProductViewModel = viewModel(),
+    cartViewModel: CartViewModel = viewModel(),
     onOpenDrawer: () -> Unit,
-) {
-    val currentUiState by productViewModel.uiState.collectAsState()
-    LocalContext.current
-    val scope = rememberCoroutineScope() // ประกาศ scope ที่นี่ เพื่อใช้กับทั้ง Screen
+) {    // --- รับ State จาก ViewModel ทั้ง 2 ตัว ---
+    val productUiState by productViewModel.uiState.collectAsState()
+    val cartUiState by cartViewModel.uiState.collectAsState()
+
+    // --- State ที่ใช้ควบคุม UI ภายในหน้านี้ ---
     var lastBillTotal by rememberSaveable { mutableDoubleStateOf(0.0) }
-    // ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    // States for UI control
     var selectedCartTabIndex by rememberSaveable { mutableIntStateOf(0) }
     var showNumpadDialog by rememberSaveable { mutableStateOf(false) }
     var selectedProductForNumpad by remember { mutableStateOf<SerializableProduct?>(null) }
@@ -94,29 +98,22 @@ fun BuyScreen(
     var showRemoveConfirmDialog by remember { mutableStateOf(false) }
     var itemToRemoveState by remember { mutableStateOf<CartItem?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    // States for SellerPaymentInfoDialog
-    val paymentMethods = remember { listOf("เงินสด", "โอน") }
-    var sellerNameInput by rememberSaveable { mutableStateOf("") }
-    var selectedPaymentMethodState by rememberSaveable { mutableStateOf(paymentMethods.first()) }
+    var selectedPaymentMethodState by rememberSaveable { mutableStateOf("เงินสด") }
+    var isKeyboardVisible by rememberSaveable { mutableStateOf(false) } // State สำหรับซ่อน/แสดงคีย์บอร์ด
+    // --- Effect สำคัญ: สั่งให้กรองข้อมูลใหม่ทุกครั้งที่ "หมวดหมู่" เปลี่ยน ---
+    LaunchedEffect(productUiState.selectedGroupBuy) {
+        productViewModel.filterAndSearchProducts(searchQuery)
+    }
 
-    Scaffold(
+    Scaffold { paddingValues ->
+        Column(modifier = Modifier
+            .fillMaxSize()
+            .padding(paddingValues)) {
+            Row(modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)) {
 
-
-    ) { paddingValues ->
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                // --- ส่วนซ้าย: Grid แสดงสินค้า ---
+                // --- ส่วนซ้าย: หมวดหมู่ (ใช้ ProductViewModel) ---
                 Column(
                     modifier = Modifier
                         .weight(0.20f)
@@ -124,9 +121,11 @@ fun BuyScreen(
                         .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
                 ) {
                     CategoryFilterBuy(
-                        categories = currentUiState.uniqueGroups,
-                        selectedCategoryBuy = currentUiState.selectedGroupBuy,
+                        categories = productUiState.uniqueGroups,
+                        selectedCategoryBuy = productUiState.selectedGroupBuy,
                         onCategorySelected = { category ->
+                            // เมื่อเลือกหมวดหมู่, แค่บอก ViewModel
+                            // LaunchedEffect ข้างบนจะจัดการสั่งให้กรองข้อมูลเอง
                             productViewModel.selectGroupBuy(category)
                         },
                         modifier = Modifier
@@ -134,14 +133,14 @@ fun BuyScreen(
                             .padding(vertical = 8.dp, horizontal = 8.dp)
                     )
                 }
-                //ใหม่
+
+                // --- ส่วนกลาง: ค้นหาและแสดงสินค้า (แก้ไขปัญหาความหน่วงแล้ว) ---
                 Column(
                     modifier = Modifier
                         .weight(0.65f)
                         .fillMaxHeight()
                         .padding(horizontal = 4.dp)
                 ) {
-                    // --- ส่วนบน: ช่องค้นหาและคีย์บอร์ด ---
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { /* ควบคุมโดยคีย์บอร์ด */ },
@@ -149,57 +148,60 @@ fun BuyScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
-                        readOnly = true
-                    )
-                    ThaiKeyboard(
-                        text = searchQuery,
-                        onTextChanged = { searchQuery = it },
-                        onConfirm = { /* ไม่ต้องทำอะไร */ }
+                        readOnly = true,
+                        trailingIcon = {
+                            IconButton(onClick = { isKeyboardVisible = !isKeyboardVisible }) {
+                                Icon(
+                                    imageVector = Icons.Default.Keyboard,
+                                    contentDescription = "ซ่อน/แสดงคีย์บอร์ด"
+                                )
+                            }
+                        }
                     )
 
+                    if (isKeyboardVisible) {
+                        ThaiKeyboard(
+                            text = searchQuery,
+                            onTextChanged = { newText ->
+                                searchQuery = newText
+                                // เรียกใช้ฟังก์ชันที่ทำงานเร็วใน ViewModel
+                                productViewModel.filterAndSearchProducts(newText)
+                            },
+                            onConfirm = { /* ไม่ต้องทำอะไร */ }
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // --- ตรรกะการกรองสินค้า: เพิ่มการกรองด้วย searchQuery ---
-                    val productsToDisplay = remember(currentUiState.allProducts, currentUiState.selectedGroupBuy, searchQuery) {
-                        val categoryFiltered = if (currentUiState.selectedGroupBuy == null) {
-                            currentUiState.allProducts
-                        } else {
-                            currentUiState.allProducts.filter { it.group == currentUiState.selectedGroupBuy }
+                    // โค้ดค้นหาที่ช้าๆ หายไปแล้ว, เราอ่านข้อมูลจาก State ของ ViewModel โดยตรง
+                    Box(modifier = Modifier.weight(1f)) {
+                        MyUiProductGrid(
+                            products = productUiState.displayedProducts,
+                            onProductClick = { productClicked ->
+                                selectedProductForNumpad = productClicked
+                                showNumpadDialog = true
+                            },
+                            onProductLongPress = { productToEdit ->
+                                productViewModel.onEditProductRequest(productToEdit)
+                            }
+                        )
+
+                        // --- ปุ่มบวก (+) สำหรับเพิ่มสินค้าใหม่ ---
+                        FloatingActionButton(
+                            onClick = {
+                                // เรียก ViewModel เพื่อเปิดโหมด "เพิ่มสินค้าใหม่" (ส่ง null ไป)
+                                productViewModel.onEditProductRequest(null)
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd) // จัดให้อยู่มุมขวาล่าง
+                                .padding(16.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "เพิ่มสินค้าใหม่")
                         }
 
-                        if (searchQuery.isBlank()) {
-                            categoryFiltered
-                        } else {
-                            // 1. หา "ตัวแรก" ที่ชื่อย่อ "ขึ้นต้นด้วย" คำค้นหา
-                            val foundProduct = categoryFiltered.firstOrNull {
-                                it.nickname.startsWith(searchQuery, ignoreCase = true)
-                            }
-
-                            // 2. ถ้าเจอ ให้แสดงแค่ตัวนั้นตัวเดียวในลิสต์
-                            if (foundProduct != null) {
-                                listOf(foundProduct)
-                            } else {
-                                // 3. ถ้าไม่เจอเลย ก็แสดงเป็นลิสต์ว่าง
-                                emptyList()
-                            }
-                        }
                     }
-
-                    // --- ส่วนล่าง: Grid แสดงสินค้า ---
-                    MyUiProductGrid(
-                        products = productsToDisplay,
-                        onProductClick = { productClicked ->
-                            selectedProductForNumpad = productClicked
-                            showNumpadDialog = true
-                        },
-                        onProductLongPress = { productToEdit ->
-                            productViewModel.onEditProductRequest(productToEdit)
-                        }
-                    )
                 }
 
-                // --- ส่วนขวา: ตะกร้าสินค้า ---
-                // --- ส่วนขวา: ตะกร้าสินค้า ---
+                // --- ส่วนขวา: ตะกร้า (ใช้ CartViewModel) ---
                 Column(
                     modifier = Modifier
                         .weight(0.30f)
@@ -217,20 +219,19 @@ fun BuyScreen(
                             text = { Text("ตะกร้า 2") })
                     }
 
-                    // เลือกข้อมูลตะกร้าที่กำลังใช้งานอยู่
+                    // ข้อมูลมาจาก cartUiState
                     val activeCartItems =
-                        if (selectedCartTabIndex == 0) currentUiState.cart1Items else currentUiState.cart2Items
+                        if (selectedCartTabIndex == 0) cartUiState.cart1Items else cartUiState.cart2Items
                     val activeCartTotal =
-                        if (selectedCartTabIndex == 0) currentUiState.cart1Total else currentUiState.cart2Total
+                        if (selectedCartTabIndex == 0) cartUiState.cart1Total else cartUiState.cart2Total
 
-                    // VVVV --- (ส่วนที่แก้ไข) ย้าย Box นี้เข้ามาอยู่ข้างใน Column และอยู่ "ก่อน" ปุ่มคิดเงิน --- VVVV
-                    // ใช้ weight(1f) เพื่อให้รายการสินค้าขยายเต็มพื้นที่ที่เหลือ
                     Box(modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()) {
                         if (activeCartItems.isEmpty()) {
                             Text(
-                                text = "ยอด: ฿${"%,.0f".format(lastBillTotal)}",                                modifier = Modifier.align(Alignment.Center),
+                                text = "ยอด: ฿${"%,.0f".format(lastBillTotal)}",
+                                modifier = Modifier.align(Alignment.Center),
                                 style = MaterialTheme.typography.bodyLarge,
                                 textAlign = TextAlign.Center
                             )
@@ -240,7 +241,6 @@ fun BuyScreen(
                                 contentPadding = PaddingValues(vertical = 4.dp)
                             ) {
                                 items(items = activeCartItems, key = { it.id }) { cartItem ->
-                                    // สมมติว่าคุณมี CartItemRow Composable อยู่แล้ว
                                     CartItemRow(
                                         cartItem = cartItem,
                                         onItemClicked = { clickedItem ->
@@ -252,99 +252,82 @@ fun BuyScreen(
                             }
                         }
                     }
-                    // ^^^^ --- สิ้นสุดส่วนแสดงรายการสินค้า --- ^^^^
-
-
-                    //ปุ่มยืนยันและยอดรวม
                     Column(modifier = Modifier.padding(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("รวม:", fontWeight = FontWeight.Bold)
-                            Text(
-                                "฿${"%,.0f".format(activeCartTotal)}",
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
                         Button(
-                            onClick = { showSellerPaymentInfoDialog = true},
-
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = activeCartItems.isNotEmpty()
+                            onClick = { showSellerPaymentInfoDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp), // เพิ่มความสูงให้ปุ่มดูดีขึ้น
+                            enabled = activeCartItems.isNotEmpty(),
+                            shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("คิดเงิน")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "คิดเงิน",
+                                    style = MaterialTheme.typography.titleMedium // ขยายขนาดตัวอักษร
+                                )
+                                Text(
+                                    text = "฿${"%,.0f".format(activeCartTotal)}",
+                                    style = MaterialTheme.typography.titleMedium, // ขยายขนาดตัวอักษร
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
-                } // <-- ปิด Column ของส่วนขวา (ตะกร้า)
+                    }
             }
         }
     }
 
-                // --- DIALOGS SECTION ---
-    // (Dialogs ทั้งหมดจะถูกประกาศที่ระดับบนสุดของ Composable เพื่อให้เรียกใช้ง่าย)
-    val context = LocalContext.current
+    // --- ส่วนของ DIALOGS ---
+
     if (showNumpadDialog) {
         selectedProductForNumpad?.let { product ->
             QuantityPriceNumpadDialog(
                 product = product,
                 onDismiss = { showNumpadDialog = false },
                 onConfirm = { quantity, price ->
-                    // --- VVVVVV (แก้ไข) เรียกใช้ฟังก์ชันที่ถูกต้องใน ViewModel ---
-                    productViewModel.addItemToCart(
-                        nickname = product.nickname,
-                        name = product.name,
-                        price = price,          //  <-- ใช้ราคาใหม่จากไดอะล็อก
-                        quantity = quantity,    // <-- ใช้จำนวนใหม่จากไดอะล็อก
-                        targetCartIndex = selectedCartTabIndex
-                    )
-                    showNumpadDialog = false // ปิดไดอะล็อกหลังจากยืนยัน
+                    // เรียก CartViewModel
+                    cartViewModel.addItemToCart(product, quantity, price, selectedCartTabIndex)
+                    showNumpadDialog = false
+                    // เคลียร์ช่องค้นหาและบอก ProductViewModel ให้รีเฟรชลิสต์
                     searchQuery = ""
+                    productViewModel.filterAndSearchProducts("")
                 }
             )
         }
     }
 
-    if(showSellerPaymentInfoDialog) {
-        // เลือกข้อมูลตะกร้าที่กำลังใช้งานอยู่เพื่อส่งให้ Dialog ในอนาคต
-        val activeCartItems = if (selectedCartTabIndex == 0) currentUiState.cart1Items else currentUiState.cart2Items
-        val activeCartTotal = if (selectedCartTabIndex == 0) currentUiState.cart1Total else currentUiState.cart2Total
+    if (showSellerPaymentInfoDialog) {
+        val activeCartItems =
+            if (selectedCartTabIndex == 0) cartUiState.cart1Items else cartUiState.cart2Items
+        val activeCartTotal =
+            if (selectedCartTabIndex == 0) cartUiState.cart1Total else cartUiState.cart2Total
 
         ViewDialog(
-
             showDialog = true,
-            itemsInCart = activeCartItems,      // <<-- ใช้ตะกร้าขาย (cart2)
-            currentTotal = activeCartTotal,    // <<-- ใช้ยอดรวมตะกร้าขาย
-            paymentMethods = listOf("เงินสด", "โอน"), // หรือดึงมาจาก ViewModel ถ้ามี
-            selectedPayment = selectedPaymentMethodState, // State ที่เราสร้างไว้ข้างบน
-            status = "ซื้อ", // ระบุสถานะ (เผื่อใช้ในอนาคต)
-            onPaymentSelected = {
-                selectedPaymentMethodState = it
-            }, // อัปเดต State เมื่อผู้ใช้เลือก
-            onDismissRequest = {
-                showSellerPaymentInfoDialog = false
-            },   // ปิด Dialog เมื่อกดข้างนอก
-            onConfirm = { noteFromDialog, paymentFromDialog -> // <<-- รอคอนเฟิร์ม
+            itemsInCart = activeCartItems,
+            currentTotal = activeCartTotal,
+            paymentMethods = listOf("เงินสด", "โอน"),
+            selectedPayment = selectedPaymentMethodState,
+            status = "ซื้อ",
+            onPaymentSelected = { selectedPaymentMethodState = it },
+            onDismissRequest = { showSellerPaymentInfoDialog = false },
+            onConfirm = { noteFromDialog, paymentFromDialog ->
                 lastBillTotal = activeCartTotal
-                showSellerPaymentInfoDialog = false // ปิด Dialog
-                // ค่อยบันทึก: เรียก ViewModel ด้วยข้อมูลที่ได้จาก Dialog
-                productViewModel.saveAndPrintCart(
-
+                showSellerPaymentInfoDialog = false
+                // เรียก CartViewModel
+                cartViewModel.saveAndPrintCart(
                     type = "ซื้อ",
-                    note = noteFromDialog, // <<-- ใช้ "note" ที่ผู้ใช้กรอก
+                    note = noteFromDialog,
                     paymentMethod = paymentFromDialog,
                     cartIndex = selectedCartTabIndex
-
-
                 )
             },
-
-            // --- ส่วนปรับแต่งข้อความสำหรับ "หน้าขาย" ---
-            // dialogTitle = "สรุปรายการขาย",
-            // totalLabel = "ยอดรวมที่ต้องรับ:",
-            // confirmButtonText = "ยืนยันการขาย",
-            // customerOrSellerLabel = "โน้ต (ถ้ามี)" // <<-- เปลี่ยน Label ของช่องกรอกข้อความ
         )
     }
 
@@ -352,7 +335,8 @@ fun BuyScreen(
         RemoveConfirmationDialog(
             itemName = itemToRemoveState!!.name,
             onConfirm = {
-                productViewModel.removeItemFromCart(itemToRemoveState!!, selectedCartTabIndex)
+                // เรียก CartViewModel
+                cartViewModel.removeItemFromCart(itemToRemoveState!!, selectedCartTabIndex)
                 showRemoveConfirmDialog = false
                 itemToRemoveState = null
             },
@@ -362,32 +346,37 @@ fun BuyScreen(
             }
         )
     }
-    if (currentUiState.showAddProductDialog && currentUiState.productToEdit != null) {
+
+    // ไดอะล็อกแก้ไขสินค้า (ใช้ ProductViewModel)
+    if (productUiState.showEditProductDialog) {
         ProductFormDialog(
-            productToEdit = currentUiState.productToEdit,
-            availableCategories = currentUiState.uniqueGroups, // หรือ state หมวดหมู่ที่ถูกต้อง
-            onDismissRequest = { productViewModel.onShowAddProductDialogChange(false) }, // หรือฟังก์ชันปิด Dialog ที่เหมาะสม
-            onConfirmClick = { id,nickname, name, price, group, imageUrl ->
-                productViewModel.updateProduct(
-                    SerializableProduct(
-                        id = currentUiState.productToEdit!!.id,
-                        nickname = nickname,
-                        name = name,
-                        price = price.toDoubleOrNull() ?: 0.0,
-                        group = group.ifBlank { null },
-                        imageUrl = imageUrl.ifBlank { null }
+            productToEdit = productUiState.productToEdit,
+            availableCategories = productUiState.uniqueGroups,
+            onDismissRequest = { productViewModel.onDismissEditProductDialog() },
+            onConfirmClick = { id, nickname, name, price, group, imageUrl ->
+                // --- VVVVVV เติมโค้ดส่วนนี้เข้าไปครับ VVVVVV ---
+                val priceDouble = price.toDoubleOrNull() ?: 0.0
+                if (productUiState.productToEdit != null) {
+                    // โหมดแก้ไข (จากการกดค้าง)
+                    productViewModel.updateProduct(
+                        SerializableProduct(
+                            id = productUiState.productToEdit!!.id,
+                            nickname = nickname,
+                            name = name,
+                            price = priceDouble,
+                            group = group.ifBlank { null },
+                            imageUrl = imageUrl.ifBlank { null }
+                        )
                     )
-                )
+                }
+                // --- ^^^^^^ สิ้นสุดการเติมโค้ด ^^^^^^ ---
             },
             onAddNewCategory = { newCategoryName ->
                 productViewModel.addNewCategory(newCategoryName)
             }
         )
     }
-
-} // <<--- ปีกกาปิดของ Composable fun BuyScreen
-
-
+}
 @Composable
 fun CategoryFilterBuy(
     categories: List<String>,

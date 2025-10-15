@@ -1,141 +1,155 @@
 package com.example.edittana
 
-//==================================================
-// 1. สร้าง State สำหรับ CartViewModel
-//==================================================
+import android.app.Application
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.edittana.setting.SettingsManager // <<< เพิ่ม import
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.math.floor
 
-/**
- * Data class สำหรับเก็บสถานะของตะกร้าทั้งหมด
- */
+// ... (Data class CartItem และ CartUiState ยังเหมือนเดิม) ...
+data class CartItem(
+    val id: String,
+    val productId: String,
+    val name: String,
+    val price: Double,
+    var quantity: Double,
+    var total: Double
+)
+
 data class CartUiState(
-    // ตะกร้าที่ 1: ตะกร้าซื้อ (Purchase)
     val cart1Items: List<CartItem> = emptyList(),
     val cart1Total: Double = 0.0,
-
-    // ตะกร้าที่ 2: ตะกร้าขาย (Sale)
     val cart2Items: List<CartItem> = emptyList(),
     val cart2Total: Double = 0.0,
-
-    // ตะกร้าที่ 3: ตะกร้าพิเศษ (ราคา 1 บาท)
-    val cart3Items: List<CartItem> = emptyList(),
-    val cart3Total: Double = 0.0,
-
-    // Index ของตะกร้าที่กำลังใช้งาน (0, 1, หรือ 2)
-    val activeCartIndex: Int = 0,
     val errorMessage: String? = null
 )
 
 
-//==================================================
-// 2. สร้าง CartViewModel
-//==================================================
-/*
 class CartViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(CartUiState())
-    val uiState = _uiState.asStateFlow()
+    val uiState: StateFlow<CartUiState> = _uiState.asStateFlow()
 
-    /**
-     * ตั้งค่าตะกร้าที่กำลังใช้งาน (Active Cart)
-     */
-    fun setActiveCart(index: Int) {
-        if (index in 0..2) {
-            _uiState.update { it.copy(activeCartIndex = index) }
-            Log.d("CartViewModel", "Active cart changed to index $index.")
-        }
-    }
+    // --- 1. ให้ CartViewModel รู้จัก SettingsManager ---
+    private val settingsManager = SettingsManager(application)
 
-    /**
-     * เพิ่มสินค้าลงในตะกร้าเป้าหมาย
-     * - ตะกร้า 0, 1: เช็คของซ้ำแล้วอัปเดตจำนวน
-     * - ตะกร้า 2: เพิ่มเป็นรายการใหม่เสมอและราคา 1 บาท
-     */
-   fun addItemToCart(product: SerializableProduct, quantity: Double, targetCartIndex: Int) {
+    // ... (ฟังก์ชัน addItemToCart และ removeItemFromCart ยังเหมือนเดิม) ...
+    fun addItemToCart(product: SerializableProduct, quantity: Double, price: Double, targetCartIndex: Int) {
         _uiState.update { currentState ->
+            val currentCartItems = if (targetCartIndex == 0) currentState.cart1Items else currentState.cart2Items
+            val cartItemId = "${product.id}_${price}"
+            val existingItem = currentCartItems.find { it.id == cartItemId }
 
-            val (currentCart, cartUpdater) = when (targetCartIndex) {
-                0 -> currentState.cart1Items to { state: CartUiState, items: List<CartItem>, total: Double ->
-                    state.copy(cart1Items = items, cart1Total = total)
-                }
-                1 -> currentState.cart2Items to { state: CartUiState, items: List<CartItem>, total: Double ->
-                    state.copy(cart2Items = items, cart2Total = total)
-                }
-                2 -> currentState.cart3Items to { state: CartUiState, items: List<CartItem>, total: Double ->
-                    state.copy(cart3Items = items, cart3Total = total)
-                }
-                else -> {
-                    Log.e("CartViewModel", "Invalid targetCartIndex: $targetCartIndex")
-                    return@update currentState
-                }
-            }
-
-            val cartPrice = if (targetCartIndex == 2) 1.0 else product.price
-
-            val existingCartItem = if (targetCartIndex != 2) {
-                currentCart.find { it.productId == product.id }
-            } else {
-                null // สำหรับตะกร้า 3, ให้เป็น null เสมอเพื่อ "เพิ่มใหม่"
-            }
-
-            val updatedCart: List<CartItem>
-
-            if (existingCartItem != null) {
-                // กรณีอัปเดตของเดิม (สำหรับตะกร้า 0, 1)
-                updatedCart = currentCart.map {
-                    if (it.productId == existingCartItem.productId) {
+            val updatedCartItems = if (existingItem != null) {
+                currentCartItems.map {
+                    if (it.id == cartItemId) {
                         val newQuantity = it.quantity + quantity
                         it.copy(
                             quantity = newQuantity,
-                            total = (it.price * newQuantity)
+                            total = floor(it.price * newQuantity)
                         )
                     } else {
                         it
                     }
                 }
             } else {
-                // กรณีเพิ่มของใหม่ (สำหรับตะกร้า 0, 1 ที่ไม่มีของ หรือตะกร้า 3 เสมอ)
-                val newCartItem = CartItem(
-                    id = UUID.randomUUID().toString(),
+                val newItem = CartItem(
+                    id = cartItemId,
                     productId = product.id,
-                    productName = product.name,
-                    price = cartPrice,
+                    name = product.name,
+                    price = price,
                     quantity = quantity,
-                    total = (cartPrice * quantity)
+                    total = floor(price * quantity)
                 )
-                updatedCart = currentCart + newCartItem
+                currentCartItems + newItem
             }
 
-            val newTotal = updatedCart.sumOf { it.total }
-            cartUpdater(currentState, updatedCart, newTotal)
+            val newTotal = updatedCartItems.sumOf { it.total }
+
+            if (targetCartIndex == 0) {
+                currentState.copy(cart1Items = updatedCartItems, cart1Total = newTotal)
+            } else {
+                currentState.copy(cart2Items = updatedCartItems, cart2Total = newTotal)
+            }
         }
-        Log.i("CartViewModel", "Added ${product.name} (qty: $quantity) to cart index $targetCartIndex")
     }
+
+    fun removeItemFromCart(itemToRemove: CartItem, targetCartIndex: Int) {
+        _uiState.update { currentState ->
+            val currentCartItems = if (targetCartIndex == 0) currentState.cart1Items else currentState.cart2Items
+            val updatedCartItems = currentCartItems.filter { it.id != itemToRemove.id }
+            val newTotal = updatedCartItems.sumOf { it.total }
+
+            if (targetCartIndex == 0) {
+                currentState.copy(cart1Items = updatedCartItems, cart1Total = newTotal)
+            } else {
+                currentState.copy(cart2Items = updatedCartItems, cart2Total = newTotal)
+            }
+        }
+    }
+
 
     /**
-     * ล้างข้อมูลในตะกร้าที่กำหนด
+     * ฟังก์ชันบันทึกและพิมพ์ (เวอร์ชันที่เช็ค autoPrint แล้ว)
      */
-    fun clearCart(cartIndex: Int) {
+    fun saveAndPrintCart(type: String, note: String, paymentMethod: String, cartIndex: Int) {
         viewModelScope.launch {
-            _uiState.update { currentState ->
-                when (cartIndex) {
-                    0 -> {
-                        Log.i("CartViewModel", "Cart 1 (index 0) has been cleared.")
-                        currentState.copy(cart1Items = emptyList(), cart1Total = 0.0)
-                    }
-                    1 -> {
-                        Log.i("CartViewModel", "Cart 2 (index 1) has been cleared.")
-                        currentState.copy(cart2Items = emptyList(), cart2Total = 0.0)
-                    }
-                    2 -> {
-                        Log.i("CartViewModel", "Cart 3 (index 2) has been cleared.")
-                        currentState.copy(cart3Items = emptyList(), cart3Total = 0.0)
-                    }
-                    else -> {
-                        Log.w("CartViewModel", "Invalid cartIndex for clearing: $cartIndex")
-                        currentState
-                    }
+            val (itemsToSave, totalToSave) = if (cartIndex == 0) {
+                _uiState.value.cart1Items to _uiState.value.cart1Total
+            } else {
+                _uiState.value.cart2Items to _uiState.value.cart2Total
+            }
+
+            if (itemsToSave.isEmpty()) {
+                _uiState.update { it.copy(errorMessage = "ตะกร้าว่างเปล่า") }
+                return@launch
+            }
+
+            val context = getApplication<Application>().applicationContext
+
+            val saveResult = CsvJsonHelper.saveTransactionJsonL(
+                context = context,
+                transactionType = type,
+                relatedParty = note,
+                paymentMethod = paymentMethod,
+                cartItems = itemsToSave,
+                cartTotal = totalToSave
+            )
+
+            saveResult.onSuccess { transactionId ->
+                Log.i("CartViewModel", "บันทึกข้อมูลสำเร็จ ID: $transactionId")
+
+                // --- 2. อ่านค่าและเพิ่มเงื่อนไขการพิมพ์ ---
+                val shouldAutoPrint = settingsManager.getAutoPrint()
+                if (type.equals("ซื้อ", ignoreCase = true) && shouldAutoPrint) {
+                    Log.d("CartViewModel", "Auto-print is ON. กำลังสั่งพิมพ์สำหรับ ID: $transactionId")
+                    // PrintingPresenter.printById(context, transactionId) // <-- ถ้าจะใช้งานจริง ให้เอาคอมเมนต์นี้ออก
+                } else {
+                    Log.d("CartViewModel", "ข้ามการพิมพ์: Type=$type, AutoPrint=$shouldAutoPrint")
                 }
+
+                clearCart(cartIndex)
+
+            }.onFailure { exception ->
+                Log.e("CartViewModel", "บันทึกข้อมูลล้มเหลว", exception)
+                _uiState.update { it.copy(errorMessage = "บันทึกข้อมูลล้มเหลว: ${exception.message}") }
             }
         }
     }
-}*/
+
+    private fun clearCart(cartIndex: Int) {
+        _uiState.update { currentState ->
+            if (cartIndex == 0) {
+                currentState.copy(cart1Items = emptyList(), cart1Total = 0.0)
+            } else {
+                currentState.copy(cart2Items = emptyList(), cart2Total = 0.0)
+            }
+        }
+    }
+}
