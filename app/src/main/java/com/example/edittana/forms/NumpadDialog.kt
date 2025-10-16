@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.edittana.SerializableProduct
+import com.example.edittana.product.Product
 
 
 private enum class NumpadFocus { QUANTITY, PRICE }
@@ -70,7 +70,7 @@ private fun formatWithCommas(numberString: String): String {
 
 @Composable
 fun QuantityPriceNumpadDialog(
-    product: SerializableProduct, // <--- แก้ไขเป็นแบบนี้
+    product: Product, // <--- แก้ไขเป็นแบบนี้
     onDismiss: () -> Unit,
     onConfirm: (quantity: Double, price: Double) -> Unit,
 ) {

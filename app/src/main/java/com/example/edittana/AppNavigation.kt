@@ -11,31 +11,25 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.edittana.bill.BillScreenRedesigned
-import com.example.edittana.bill_redesign.DailySummaryScreen
+import com.example.edittana.bill.DiaryScreen
+import com.example.edittana.bill.ReportScreen
 import com.example.edittana.pay.PayScreen
+import com.example.edittana.product.ManageProductsScreen
 import com.example.edittana.setting.SettingScreen
 import kotlinx.coroutines.launch
 
-// --- Step 1: สร้าง Destinations และ Actions ---
-
-// --- Step 1: Destinations ---
-// ทำให้สะอาดขึ้นโดยเก็บ Route ที่ใช้งานจริงเท่านั้น
 object AppDestinations {
     const val BUY_SCREEN = "buy_screen"
     const val SETTING_SCREEN = "setting_screen"
     const val SALES_SCREEN = "sales_screen"
     const val PRODUCT_SCREEN = "product_screen"
-    const val REPORT_SCREEN = "report_screen" // ใช้ชื่อนี้สำหรับหน้ารายงานสรุปรายวัน
+    const val REPORT_SCREEN = "report_screen"
     const val PAY_SCREEN = "money_screen"
-    // VVVV --- เพิ่ม Route สำหรับหน้ารายละเอียดบิล --- VVVV
-    const val DIARYDETAIL_SCREEN = "billdetail_screen"
+    const val DIARY_SCREEN = "diary"
+    const val SETTINGS_SCREEN = "billdetail_screen"
 
 }
 
-
-// --- Step 2: Navigation Actions ---
-// จัดการฟังก์ชันการนำทางให้เป็นระเบียบ
 class AppNavigationActions(private val navController: NavHostController) {
     val navigateUp: () -> Unit = {
         navController.navigateUp()
@@ -56,19 +50,18 @@ class AppNavigationActions(private val navController: NavHostController) {
     val navigateToPayScreen: () -> Unit = {
         navController.navigate(AppDestinations.PAY_SCREEN) { launchSingleTop = true }
     }
+    val navigateToDiaryScreen: () -> Unit = {
+        navController.navigate(AppDestinations.DIARY_SCREEN) { launchSingleTop = true }
+    }
     val navigateToDiryDetail: () -> Unit = {
-        navController.navigate(AppDestinations.DIARYDETAIL_SCREEN)  { launchSingleTop = true }
+        navController.navigate(AppDestinations.DIARY_SCREEN)  { launchSingleTop = true }
     }
     val navigateToSettings: () -> Unit = {
         navController.navigate(AppDestinations.SETTING_SCREEN) { launchSingleTop = true }
     }
-    // VVVV --- เพิ่ม Action สำหรับไปหน้ารายละเอียดบิล --- VVVV
-
-
 }
 
 
-// --- Step 3: AppNavigation Composable ---
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
@@ -76,15 +69,14 @@ fun AppNavigation() {
     val scope = rememberCoroutineScope()
     val navigationActions = remember(navController) { AppNavigationActions(navController) }
     val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
-    val closeDrawer: () -> Unit = { scope.launch { drawerState.close() } }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             AppDrawer(
                 navController = navController,
-                closeDrawer = closeDrawer,
-                actions = navigationActions
+                drawerState = drawerState,
+                scope = scope
             )
         }
     ) {
@@ -92,11 +84,10 @@ fun AppNavigation() {
             navController = navController,
             startDestination = AppDestinations.BUY_SCREEN // กำหนดหน้าแรก
         ) {
-            // --- กำหนดเส้นทางของแต่ละหน้าจอ ---
             composable(AppDestinations.BUY_SCREEN) {
                 BuyScreen(onOpenDrawer = openDrawer)
             }
-          
+
             composable(AppDestinations.PRODUCT_SCREEN) {
                 ManageProductsScreen(onNavigateUp = navigationActions.navigateUp)
             }
@@ -104,22 +95,14 @@ fun AppNavigation() {
                 PayScreen(onNavigateUp = navigationActions.navigateUp)
             }
             composable(AppDestinations.REPORT_SCREEN) {
-                BillScreenRedesigned(onNavigateUp = navigationActions.navigateUp)
+                ReportScreen(onNavigateUp = navigationActions.navigateUp)
             }
-
-            // --- หน้ารายงานสรุปรายวัน (ที่แก้ไขแล้ว) ---
-            composable(AppDestinations.DIARYDETAIL_SCREEN) {
-                DailySummaryScreen(
-                    onNavigateUp = navigationActions.navigateUp,
-                    onBillClick = { /* ยังไม่ทำอะไร */ }
-                )
+            composable(AppDestinations.DIARY_SCREEN) {
+                DiaryScreen(onNavigateUp = navigationActions.navigateUp)
             }
             composable(AppDestinations.SETTING_SCREEN) {
                 SettingScreen(onNavigateUp = navigationActions.navigateUp)
             }
-
-
-
         }
     }
 }

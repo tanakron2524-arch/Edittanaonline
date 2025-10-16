@@ -18,13 +18,13 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF1709D9),
+    primary = Color(0xFF100A62),
     secondary = PurpleGrey80,
     tertiary = Pink80
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF1409AF),
+    primary = Color(0xFF2045CB),
     secondary = PurpleGrey40,
     tertiary = Pink40
 
