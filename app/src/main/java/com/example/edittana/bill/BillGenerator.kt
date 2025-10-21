@@ -61,7 +61,7 @@ object BillGenerator {
         // --- ส่วนท้าย ---
         val formattedTotal = "%,.0f".format(totalAmount.toDoubleOrNull() ?: 0.0) + " บาท"
 
-        sb.append("[BIG]<b>รวมทั้งหมด[RR]$formattedTotal</b>\n")
+        sb.append("[BIG]<b>รวมทั้งหมด   $formattedTotal</b>\n")
 
         // ข้อความท้ายบิล
         if (receiptCuion.isNotBlank()) {

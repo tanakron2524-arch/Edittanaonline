@@ -74,7 +74,7 @@ fun QuantityPriceNumpadDialog(
     onDismiss: () -> Unit,
     onConfirm: (quantity: Double, price: Double) -> Unit,
 ) {
-    var quantityString by remember { mutableStateOf("") }
+    var quantityString by remember { mutableStateOf("0") }
     var priceString by remember { mutableStateOf(String.format("%.1f", product.price ?: 0.0)) }
     var currentFocus by remember { mutableStateOf(NumpadFocus.QUANTITY) }
 

@@ -73,7 +73,7 @@ import com.example.edittana.product.Product
 import com.example.edittana.product.ProductViewModel
 import com.example.edittana.product.ProductViewModelFactory
 import kotlin.math.abs
-
+import com.example.edittana.model.MyUiProductItem
 private const val FILTER_ALL = "ทั้งหมด"
 private const val FILTER_FINANCE = "การเงิน"
 private const val FILTER_SELL = "ขาย"
@@ -105,10 +105,10 @@ fun PayScreen(
     LaunchedEffect(activeFilter) {
         val group = when (activeFilter) {
             FILTER_PAY -> "จ่าย"
-            FILTER_SELL -> "ขาย" 
+            FILTER_SELL -> "ขาย"
             else -> null
         }
-        productViewModel.selectGroupBuy(group) 
+        productViewModel.selectGroupBuy(group)
     }
 
     Scaffold(
@@ -167,19 +167,19 @@ fun PayScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(uiState.displayedProducts) { product ->
-                Card(
-                    onClick = {
+
+                MyUiProductItem(
+                    product = product,
+                    onItemClick = {
+                        // Logic เดิมของคุณ ไม่ต้องเปลี่ยน
                         productForSave = product
                         showProductDialog = true
+                    },
+                    onItemLongPress = {
+                        // เพิ่มฟังก์ชันกดค้างเข้าไปได้เลย (ถ้าต้องการ)
+                        productViewModel.onEditProductRequest(product)
                     }
-                ) {
-                    Text(
-                        text = product.name,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+                )
             }
         }
     }

@@ -106,7 +106,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
     fun upsertProduct(id: String?, nickname: String, name: String, price: Double, group: String?, imageUrl: String?, type: String?) {
         viewModelScope.launch {
             val product = Product(
-                id = id ?: UUID.randomUUID().toString(),
+                id = id ?: UUID.randomUUID().toString().substring(0, 6),
                 nickname = nickname.ifBlank { name },
                 name = name,
                 price = price,
@@ -134,7 +134,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
             try {
                 context.contentResolver.openInputStream(uri)?.use { inputStream ->
                     BufferedReader(InputStreamReader(inputStream)).use { reader ->
-                        val products = reader.readLines().drop(1).mapNotNull {
+                        val products = reader.readLines().drop(1).mapNotNull { 
                             val parts = it.split(",")
                             if (parts.size >= 4) {
                                 Product(

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" /> <!-- ถ้ามีการสแกนหาอุปกรณ์ใหม่ (discovery) -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" /> <!-- ถ้าต้องการให้แอปสามารถถูกค้นพบได้ (discoverable) -->
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
