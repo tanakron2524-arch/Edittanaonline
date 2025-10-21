@@ -135,7 +135,7 @@ fun ManageProductsScreen(
                         ) { product ->
                             ProductListItem(
                                 product = product,
-                                onEditClick = { productViewModel.onEditProductRequest(it) },
+                                onEditClick = { /*productViewModel.onEditProductRequest(it)*/ },
                                 onDeleteClick = { productViewModel.deleteProduct(it) }
                             )
                         }

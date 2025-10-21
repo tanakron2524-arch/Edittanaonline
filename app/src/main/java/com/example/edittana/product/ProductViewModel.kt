@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.BufferedReader
@@ -19,10 +19,10 @@ import java.util.UUID
 data class ProductUiState(
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
-    val allProducts: List<Product> = emptyList(),
+    val allProducts: List<Product> = emptyList(), // สินค้าทั้งหมดจาก DB (Source of Truth)
     val uniqueGroups: List<String> = emptyList(),
     val selectedGroupBuy: String? = null,
-    val displayedProducts: List<Product> = emptyList(),
+    val displayedProducts: List<Product> = emptyList(), // สินค้าที่กรองแล้วสำหรับแสดงผล
     val showEditProductDialog: Boolean = false,
     val productToEdit: Product? = null
 )
@@ -36,47 +36,59 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
 
     init {
         viewModelScope.launch {
-            combine(
-                repository.allProducts,
-                _uiState,
-                _searchQuery
+            // `init` จะทำหน้าที่แค่ครั้งเดียว คือดึงข้อมูลตั้งต้นจาก DB
+            val initialProducts = repository.allProducts.first() // ดึงข้อมูลชุดแรกมาเลย
+            val initialGroups = (initialProducts.mapNotNull { it.group }.distinct()).sorted()
 
-            ) { products, state, query ->
-                val dbGroups = products.mapNotNull { it.group }.distinct()
-                val allKnownGroups = (dbGroups + state.uniqueGroups).distinct()
-                val groups = listOf("ทั้งหมด") + allKnownGroups
-
-                val productsInGroup = if (state.selectedGroupBuy == null) {
-                    products.filter { it.group != "จ่าย" }
-                } else {
-                    products.filter { it.group == state.selectedGroupBuy }
-                }
-                val displayed = if (query.isBlank()) {
-                    productsInGroup
-                } else {
-                    productsInGroup.filter { it.nickname.startsWith(query, ignoreCase = true) }
-                }
-
-                state.copy(
-                    allProducts = products,
-                    uniqueGroups = allKnownGroups,
-                    displayedProducts = displayed,
+            _uiState.update {
+                it.copy(
+                    allProducts = initialProducts,
+                    uniqueGroups = initialGroups,
+                    // ตอนเริ่มต้น ให้แสดงสินค้าทั้งหมด (ที่ไม่ใช่ "จ่าย")
+                    displayedProducts = initialProducts.filter { p -> p.group != "จ่าย" },
                     isLoading = false
                 )
-            }.collect { newState ->
-                _uiState.value = newState
             }
         }
     }
 
+    // 1. สร้างฟังก์ชันกรองและค้นหาที่เป็น Private ใช้ภายใน ViewModel
+    private fun applyFilters() {
+        val currentState = _uiState.value
+        val query = _searchQuery.value
+
+        // กรองตามหมวดหมู่ก่อน
+        val productsByGroup = if (currentState.selectedGroupBuy == null) {
+            // ถ้าไม่ได้เลือกกลุ่ม (null) = "ทั้งหมด" -> แสดงสินค้าทั้งหมดที่ไม่ใช่ "จ่าย"
+            currentState.allProducts.filter { it.group != "จ่าย" }
+        } else {
+            // ถ้าเลือกกลุ่ม -> แสดงสินค้าในกลุ่มนั้น
+            currentState.allProducts.filter { it.group == currentState.selectedGroupBuy }
+        }
+
+        // กรองตามคำค้นหา (ทำงานกับผลลัพธ์ของขั้นตอนที่แล้ว)
+        val finalProducts = if (query.isBlank()) {
+            productsByGroup
+        } else {
+            productsByGroup.filter { it.nickname.startsWith(query, ignoreCase = true) }
+        }
+
+        _uiState.update { it.copy(displayedProducts = finalProducts) }
+    }
+
+    // 2. ฟังก์ชันที่ UI เรียก จะทำการอัปเดต State แล้วเรียก `applyFilters()`
     fun selectGroupBuy(group: String?) {
-        val groupToSelect = if (group == "ขาย") null else group
+        val groupToSelect = if (group == "ขาย" || group == "ทั้งหมด") null else group
         _uiState.update { it.copy(selectedGroupBuy = groupToSelect) }
+        applyFilters() // เรียกใช้การกรองใหม่
     }
 
     fun onSearchQueryChange(query: String) {
         _searchQuery.value = query
+        applyFilters() // เรียกใช้การกรองใหม่
     }
+
+    // -- ฟังก์ชันอื่นๆ ยังคงทำงานเหมือนเดิม แต่จะปลอดภัยขึ้น --
 
     fun onEditProductRequest(product: Product?) {
         _uiState.update {
@@ -98,12 +110,18 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
 
     fun addNewCategory(categoryName: String) {
         val trimmedName = categoryName.trim()
-        if (trimmedName.isNotBlank() && !_uiState.value.uniqueGroups.any { it.equals(trimmedName, ignoreCase = true) }) {
+        if (trimmedName.isNotBlank() && !_uiState.value.uniqueGroups.any {
+                it.equals(
+                    trimmedName,
+                    ignoreCase = true
+                )
+            }) {
             val updatedGroups = (_uiState.value.uniqueGroups + trimmedName).distinct()
             _uiState.update { it.copy(uniqueGroups = updatedGroups) }
         }
     }
 
+    // ฟังก์ชันที่แก้ไขข้อมูลใน DB จะต้องโหลดข้อมูลใหม่หลังทำงานเสร็จ
     fun upsertProduct(
         id: String?,
         nickname: String,
@@ -112,7 +130,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
         group: String?,
         imageUrl: String?,
         type: String?,
-        onComplete: (Product) -> Unit = {} // <--- เพิ่ม = {} ตรงนี้
+        onComplete: (Product) -> Unit = {}
     ) {
         viewModelScope.launch {
             val product = Product(
@@ -132,21 +150,39 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
             }
 
             onDismissEditProductDialog()
+            reloadDataAndApplyFilters() // โหลดข้อมูลใหม่หลังบันทึก
         }
     }
 
     fun deleteProduct(product: Product) {
         viewModelScope.launch {
             repository.delete(product)
+            reloadDataAndApplyFilters() // โหลดข้อมูลใหม่หลังลบ
         }
     }
+
+    // ฟังก์ชันสำหรับโหลดข้อมูลจาก DB ใหม่ทั้งหมด แล้วกรองใหม่
+    private suspend fun reloadDataAndApplyFilters() {
+        val latestProducts = repository.allProducts.first()
+        val latestGroups = (latestProducts.mapNotNull { it.group }.distinct()).sorted()
+        _uiState.update {
+            it.copy(
+                allProducts = latestProducts,
+                uniqueGroups = latestGroups
+            )
+        }
+        applyFilters() // กรองข้อมูลล่าสุดอีกครั้ง
+    }
+
+    // ... (importProductsFromCsv และ Factory เหมือนเดิม) ...
+
 
     fun importProductsFromCsv(context: Context, uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 context.contentResolver.openInputStream(uri)?.use { inputStream ->
                     BufferedReader(InputStreamReader(inputStream)).use { reader ->
-                        val products = reader.readLines().drop(1).mapNotNull { 
+                        val products = reader.readLines().drop(1).mapNotNull {
                             val parts = it.split(",")
                             if (parts.size >= 4) {
                                 Product(
@@ -162,10 +198,15 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
                                 null
                             }
                         }
+                        // 1. ลบข้อมูลเก่าทั้งหมด (ถูกต้องแล้ว)
                         repository.deleteAll()
+                        // 2. เพิ่มข้อมูลใหม่ทั้งหมด (ถูกต้องแล้ว)
                         repository.insertAll(products)
                     }
                 }
+                // 3. (ที่หายไป) เรียกโหลดข้อมูลใหม่และกรองเพื่ออัปเดต UI
+                reloadDataAndApplyFilters() // <--- เพิ่มบรรทัดนี้เข้ามา
+
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = "Failed to import products: ${e.message}") }
             }
@@ -173,7 +214,8 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
     }
 }
 
-class ProductViewModelFactory(private val repository: ProductRepository) : ViewModelProvider.Factory {
+
+    class ProductViewModelFactory(private val repository: ProductRepository) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(ProductViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
