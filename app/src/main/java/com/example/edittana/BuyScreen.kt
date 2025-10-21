@@ -349,8 +349,7 @@ fun CategoryFilterBuy(
         contentPadding = PaddingValues(all = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        val allCategories = listOf("ทั้งหมด") + categories.filter { it != "ทั้งหมด" }
-
+        val allCategories = listOf("ทั้งหมด") + categories.filter { it != "ทั้งหมด" && it != "จ่าย" }
         items(items = allCategories, key = { it }) { category ->
             val actualCategoryToSelect = if (category == "ทั้งหมด") null else category
             val isSelected = selectedCategoryBuy == actualCategoryToSelect

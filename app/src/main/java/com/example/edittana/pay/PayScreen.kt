@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,7 +58,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -69,11 +67,12 @@ import com.example.edittana.CartViewModelFactory
 import com.example.edittana.MyApplication
 import com.example.edittana.forms.AddPayDialog
 import com.example.edittana.forms.DataEntryScreen
+import com.example.edittana.model.MyUiProductItem
 import com.example.edittana.product.Product
 import com.example.edittana.product.ProductViewModel
 import com.example.edittana.product.ProductViewModelFactory
 import kotlin.math.abs
-import com.example.edittana.model.MyUiProductItem
+
 private const val FILTER_ALL = "ทั้งหมด"
 private const val FILTER_FINANCE = "การเงิน"
 private const val FILTER_SELL = "ขาย"
@@ -224,20 +223,32 @@ fun PayScreen(
         AddPayDialog(
             onDismissRequest = { productViewModel.onDismissEditProductDialog() },
             onConfirmAddProduct = { nameFromDialog, priceFromDialog ->
+
                 productViewModel.upsertProduct(
-                    id = null, // Always new product
+                    id = null,
                     nickname = nameFromDialog,
                     name = nameFromDialog,
                     price = 1.0,
                     group = "จ่าย",
                     imageUrl = null,
-                    type = null
+                    type = "จ่าย",
+                    onComplete = { newProductWithRealId ->
+                        // 1. บันทึกรายการจ่ายลงตะกร้า (Cart)
+                        cartViewModel.addAndSaveToCart2(
+                            product = newProductWithRealId,
+                            quantity = priceFromDialog,
+                            type = "จ่าย",
+                            note = "",
+                            paymentMethod = selectedPaymentMethodState
+                        )
+
+                        // 2. ปิด Dialog หลังจากทุกอย่างเสร็จสิ้น
+                        productViewModel.onDismissEditProductDialog() // <--- ย้ายมาไว้ตรงนี้
+                    }
                 )
-                productViewModel.onDismissEditProductDialog()
             }
         )
     }
-
     if (showProductDialog) {
         productForSave?.let { product ->
             Dialog(

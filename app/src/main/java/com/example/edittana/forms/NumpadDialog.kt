@@ -4,6 +4,7 @@ package com.example.edittana.forms
 // ... imports อื่นๆ
 
 import android.icu.text.DecimalFormat
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,7 +80,7 @@ fun QuantityPriceNumpadDialog(
     var currentFocus by remember { mutableStateOf(NumpadFocus.QUANTITY) }
 
     val activeColor = MaterialTheme.colorScheme.primary
-    val inactiveColor = MaterialTheme.colorScheme.surfaceVariant
+    val inactiveColor = Color(0xFFF5F5F5)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -184,12 +185,14 @@ fun QuantityPriceNumpadDialog(
                                         priceString = newString
                                     }
                                 },
-                                modifier = Modifier.size(width = 130.dp, height = 60.dp),
-                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .size(width = 130.dp, height = 60.dp)
+                                    .border(BorderStroke(1.dp, Color.Black), shape = RoundedCornerShape(8.dp)),                                shape = RoundedCornerShape(8.dp),
                                 // --- (แก้ไข) เปลี่ยนสีปุ่ม "ลบ" ให้ดูแตกต่าง ---
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color.White, // พื้นหลังปุ่มเป็นสีขาว
                                     contentColor = Color.Black    // ตัวอักษรและไอคอนเป็นสีดำ
+
                                 ),
                             ) {
                                 // --- (หัวใจหลัก) ถ้า key คือ "ลบ" ให้แสดง Icon ---
@@ -211,12 +214,22 @@ fun QuantityPriceNumpadDialog(
                 // --- ส่วนปุ่มยืนยัน/ยกเลิก ---
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f),shape = RoundedCornerShape(8.dp)) {
+                    // ปุ่ม "ยกเลิก" ที่ล็อคสีแล้ว
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp),
+                        // กำหนดสีเส้นขอบให้เป็นสีเทาเข้ม จะได้มองเห็นชัดบนพื้นหลังสีเทาอ่อน
+                        border = BorderStroke(1.dp, Color.Gray),
+                        // กำหนดสีปุ่มให้เหมือนปุ่ม Numpad (ตัวอักษรสีดำ)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black)
+                    ) {
                         Text("ยกเลิก")
                     }
+
+                    // ปุ่ม "ตกลง" ที่ล็อคสีแล้ว
                     Button(
                         onClick = {
                             val finalQuantity = quantityString.toDoubleOrNull() ?: 0.0
@@ -225,8 +238,15 @@ fun QuantityPriceNumpadDialog(
                                 onConfirm(finalQuantity, finalPrice)
                             }
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(BorderStroke(1.dp, Color.Black), shape = RoundedCornerShape(8.dp)),
+                        shape = RoundedCornerShape(8.dp),
+                        // กำหนดสีปุ่มให้เหมือนปุ่ม Numpad (พื้นหลังขาว, ตัวอักษรดำ)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = Color.Black
+                        )
                     ) {
                         Text("ตกลง")
                     }

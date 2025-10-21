@@ -7,7 +7,8 @@ object BillGenerator {
     data class ItemDetail(
         val itemName: String,
         val quantity: Double,
-        val unitPrice: Double
+        val unitPrice: Double,
+        val lineTotal: Double // << **เพิ่มตัวนี้เข้ามา**
     )
 
     fun generateBillContent(
@@ -50,11 +51,17 @@ object BillGenerator {
 
         // วนลูปรายการสินค้า
         items.forEach { item ->
-            val lineTotal = "%,.0f".format(item.quantity * item.unitPrice)
-            val formattedQty = "%.1f".format(item.quantity)
-            val formattedPrice = "%,.0f".format(item.unitPrice)
-            
-            sb.append("${item.itemName}[$formattedPrice][CC]$formattedQty[RR]$lineTotal\n")
+
+            // **บังคับให้ราคารวมเป็น String ที่จัดรูปแบบแล้ว**
+            val finalLineTotalString: String = "%,.0f".format(item.lineTotal)
+
+            // **บังคับให้จำนวนเป็น String ที่จัดรูปแบบแล้ว**
+            val finalQtyString: String = "%.1f".format(item.quantity)
+
+            // **บังคับให้ราคาต่อหน่วยเป็น String ที่จัดรูปแบบแล้ว**
+            val finalPriceString: String = "%,.1f".format(item.unitPrice)
+
+            sb.append("${item.itemName}[$finalPriceString][CC]$finalQtyString[RR]$finalLineTotalString\n")
         }
         sb.append("[C]$separator\n")
 

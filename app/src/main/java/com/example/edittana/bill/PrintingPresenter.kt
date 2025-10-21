@@ -34,7 +34,8 @@ object PrintingPresenter {
                         BillGenerator.ItemDetail(
                             itemName = it.name,
                             quantity = it.quantity,
-                            unitPrice = it.price
+                            unitPrice = it.price,
+                            lineTotal = it.lineTotal
                         )
                     },
                     totalAmount = abs(bill.sumTotal).toString(),

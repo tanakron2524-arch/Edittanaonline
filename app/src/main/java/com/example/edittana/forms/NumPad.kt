@@ -103,9 +103,9 @@ fun NumPad(
     onConfirmClick: () -> Unit,
 ) {
     val buttons = listOf(
-        "7", "8", "9",
-        "4", "5", "6",
         "1", "2", "3",
+        "4", "5", "6",
+        "7", "8", "9",
         "Bs", "0", "."
     )
 
@@ -199,7 +199,7 @@ fun DataEntryScreen(
     ) {
         Card(
             modifier = Modifier
-                .widthIn(max = 460.dp)
+                .widthIn(max = 440.dp)
                 .wrapContentHeight(),
             shape = RoundedCornerShape(12.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)

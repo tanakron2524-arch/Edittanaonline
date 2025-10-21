@@ -40,13 +40,14 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
                 repository.allProducts,
                 _uiState,
                 _searchQuery
+
             ) { products, state, query ->
                 val dbGroups = products.mapNotNull { it.group }.distinct()
                 val allKnownGroups = (dbGroups + state.uniqueGroups).distinct()
                 val groups = listOf("ทั้งหมด") + allKnownGroups
 
                 val productsInGroup = if (state.selectedGroupBuy == null) {
-                    products
+                    products.filter { it.group != "จ่าย" }
                 } else {
                     products.filter { it.group == state.selectedGroupBuy }
                 }
@@ -58,7 +59,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
 
                 state.copy(
                     allProducts = products,
-                    uniqueGroups = groups,
+                    uniqueGroups = allKnownGroups,
                     displayedProducts = displayed,
                     isLoading = false
                 )
@@ -103,7 +104,16 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
         }
     }
 
-    fun upsertProduct(id: String?, nickname: String, name: String, price: Double, group: String?, imageUrl: String?, type: String?) {
+    fun upsertProduct(
+        id: String?,
+        nickname: String,
+        name: String,
+        price: Double,
+        group: String?,
+        imageUrl: String?,
+        type: String?,
+        onComplete: (Product) -> Unit = {} // <--- เพิ่ม = {} ตรงนี้
+    ) {
         viewModelScope.launch {
             val product = Product(
                 id = id ?: UUID.randomUUID().toString().substring(0, 6),
@@ -116,9 +126,11 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
             )
             if (id == null) {
                 repository.insert(product)
+                onComplete(product)
             } else {
                 repository.update(product)
             }
+
             onDismissEditProductDialog()
         }
     }
@@ -150,6 +162,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
                                 null
                             }
                         }
+                        repository.deleteAll()
                         repository.insertAll(products)
                     }
                 }

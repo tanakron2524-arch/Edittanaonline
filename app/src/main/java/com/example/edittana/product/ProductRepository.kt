@@ -30,6 +30,8 @@ interface ProductRepository {
      * Update product in the data source
      */
     suspend fun update(product: Product)
+    suspend fun deleteAll()
+
 }
 
 /**
@@ -45,4 +47,5 @@ class OfflineProductRepository(private val productDao: ProductDao) : ProductRepo
     override suspend fun delete(product: Product) = productDao.delete(product)
 
     override suspend fun update(product: Product) = productDao.update(product)
+    override suspend fun deleteAll() = productDao.deleteAll()
 }
