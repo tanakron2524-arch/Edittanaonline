@@ -116,7 +116,7 @@ private object EscPosCommandProcessor {
                         val centerWidthInDots = center.length * charDotWidth
                         val rightWidthInDots = right.length * charDotWidth
 
-                        val marginDots = 1 * charDotWidth // 2-character margin from the right edge
+                        val marginDots = 7 * charDotWidth // 2-character margin from the right edge
                         val endPosRight = LINE_WIDTH_DOTS - marginDots
                         val endPosCenter = LINE_WIDTH_DOTS - (24 * charDotWidth)
 
@@ -139,7 +139,7 @@ private object EscPosCommandProcessor {
                          val (left, right) = parts
                         
                         val rightWidthInDots = right.length * charDotWidth
-                        val marginDots = 7 * charDotWidth // 2-character margin from the right edge
+                        val marginDots = 2 * charDotWidth // 2-character margin from the right edge
                         val posRight = LINE_WIDTH_DOTS - rightWidthInDots - marginDots
 
                          outputStream.write(left.toByteArray(thaiCharset))
