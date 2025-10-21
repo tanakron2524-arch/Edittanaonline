@@ -38,7 +38,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
         viewModelScope.launch {
             // `init` จะทำหน้าที่แค่ครั้งเดียว คือดึงข้อมูลตั้งต้นจาก DB
             val initialProducts = repository.allProducts.first() // ดึงข้อมูลชุดแรกมาเลย
-            val initialGroups = (initialProducts.mapNotNull { it.group }.distinct()).sorted()
+            val initialGroups = (initialProducts.mapNotNull { it.group }.distinct())
 
             _uiState.update {
                 it.copy(
@@ -164,7 +164,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
     // ฟังก์ชันสำหรับโหลดข้อมูลจาก DB ใหม่ทั้งหมด แล้วกรองใหม่
     private suspend fun reloadDataAndApplyFilters() {
         val latestProducts = repository.allProducts.first()
-        val latestGroups = (latestProducts.mapNotNull { it.group }.distinct()).sorted()
+        val latestGroups = (latestProducts.mapNotNull { it.group }.distinct())
         _uiState.update {
             it.copy(
                 allProducts = latestProducts,
