@@ -3,7 +3,7 @@ package com.example.edittana
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.example.edittana.ui.theme.MyTanakornTheme
+import com.example.edittana.ui.theme.MyEdittanaTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
        // WindowCompat.setDecorFitsSystemWindows(this.window, false)
 
         setContent {
-            MyTanakornTheme { // << ใช้ Theme ของแอปคุณ
+            MyEdittanaTheme { // << ใช้ Theme ของแอปคุณ
                 // เราจะเรียก AppNavigation แค่ตัวเดียว
                 // ซึ่งมันจะจัดการสร้าง Surface, NavHost, Drawer, และ Scaffold ทั้งหมดเอง
                 AppNavigation()

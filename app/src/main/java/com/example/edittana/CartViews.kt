@@ -37,77 +37,83 @@ fun CartItemRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp),
-        // 1. เพิ่มเส้นขอบ
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp), // ทำให้ดูเรียบๆ
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         shape = RoundedCornerShape(8.dp)
     ) {
-        Row(
+        // ใช้ Column หลักในการจัดเรียงแถวบน (ชื่อ+ปุ่ม) และแถวล่าง (จำนวน+รวม)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
         ) {
-            // --- ส่วนข้อมูลสินค้า (ชื่อ, ราคา, จำนวน, รวม) ---
-            Column(modifier = Modifier.weight(1f)) {
-
+            // -- แถวบน: ชื่อสินค้า และ ปุ่มลบ --
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically // ทำให้ชื่อกับปุ่มอยู่กลางตรงกัน
+            ) {
+                // Format ราคา
                 val priceText = if (cartItem.price % 1 == 0.0) {
                     "%,.0f".format(cartItem.price)
                 } else {
                     "%,.1f".format(cartItem.price)
                 }
+
+                // ชื่อสินค้า: ใช้ weight(1f) เพื่อดันปุ่มไปทางขวา
+                Text(
+                    text = "${cartItem.name} [${priceText}]",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f) // <-- ตัวนี้จะดัน IconButton ไปชิดขวาสุด
+                        .padding(end = 8.dp) // เว้นระยะห่างจากปุ่มเล็กน้อย
+                )
+
+                // ปุ่มลบ: จะถูกดันไปชิดขวา
+                IconButton(onClick = { onItemClicked(cartItem) }) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "ลบ ${cartItem.name} ออกจากตะกร้า",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp)) // เว้นระยะระหว่างแถวบนกับแถวล่าง
+
+            // -- แถวล่าง: จำนวน และ ผลคูณ (ตอนนี้จะแสดงผลเต็มความกว้าง) --
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Format จำนวน
                 val qualityText = if (cartItem.quantity % 1 == 0.0) {
                     "%,.0f".format(cartItem.quantity)
                 } else {
                     "%,.1f".format(cartItem.quantity)
                 }
 
-                // บรรทัดบน: ชื่อสินค้า และ ราคาต่อหน่วย
                 Text(
-                    text = "${cartItem.name} [${priceText}]",
-                    style = MaterialTheme.typography.titleMedium, // ขยายขนาดตัวอักษรเล็กน้อย
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = "จำนวน:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // 3. บรรทัดล่าง: จำนวน และ ผลคูณ (พร้อม Label)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "จำนวน:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = qualityText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(8.dp)) // เพิ่มระยะห่าง
-                    Text(
-                        text = "รวม:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "%,.0f".format(cartItem.total),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            // 2. เพิ่มไอคอนลบไว้ด้านขวา
-            IconButton(onClick = { onItemClicked(cartItem) }) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "ลบ ${cartItem.name} ออกจากตะกร้า",
-                    tint = MaterialTheme.colorScheme.error // ใช้สีแดงเพื่อสื่อถึงการลบ
+                Text(
+                    text = qualityText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "รวม:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "%,.0f".format(cartItem.total),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

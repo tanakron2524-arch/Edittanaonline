@@ -5,6 +5,7 @@ import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -24,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -50,19 +54,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.example.edittana.forms.ProductFormDialog
 import com.example.edittana.forms.QuantityPriceNumpadDialog
 import com.example.edittana.forms.ThaiKeyboard
-import com.example.edittana.model.MyUiProductItem
 import com.example.edittana.product.Product
 import com.example.edittana.product.ProductViewModel
 import com.example.edittana.product.ProductViewModelFactory
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -399,13 +406,13 @@ fun MyUiProductGrid(
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("ไม่พบสินค้าในหมวดหมู่นี้", textAlign = TextAlign.Center)
+            Text("กำลังโหลดสินค้า...", textAlign = TextAlign.Center)
         }
         return
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Fixed(gridColumns),
+        columns = GridCells.Adaptive(180.dp),
         modifier = Modifier
             .fillMaxSize()
             .padding(8.dp),
@@ -413,11 +420,85 @@ fun MyUiProductGrid(
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         items(products, key = { it.id }) { product ->
-            MyUiProductItem(
+            MyUiBuyItem(
                 product = product,
                 onItemClick = { onProductClick(product) },
                 onItemLongPress = { onProductLongPress(product) }
             )
+        }
+    }
+}
+
+@Composable
+fun MyUiBuyItem(
+    product: Product,
+    onItemClick: () -> Unit,
+    onItemLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onItemClick,
+                onLongClick = onItemLongPress
+            ),
+        shape = RoundedCornerShape(8.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(all = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val imageModifier = Modifier
+                .size(80.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+            if (product.imageUrl != null && product.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = try { File(product.imageUrl) } catch (e: Exception) { R.drawable.placeholder_image },
+                    contentDescription = "รูปภาพสินค้า ${product.name}",
+                    contentScale = ContentScale.Crop,
+                    modifier = imageModifier
+                )
+            } else {
+                Box(
+                    modifier = imageModifier,
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AddPhotoAlternate,
+                        contentDescription = "ไม่มีรูปภาพสินค้า",
+                        modifier = Modifier.size(32.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+
+            val priceText = if (product.price % 1 == 0.0) {
+                " %,.0f ".format(product.price)
+            } else {
+                " %,.1f ".format(product.price)
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = product.nickname,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = priceText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }

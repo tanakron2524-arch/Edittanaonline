@@ -1,14 +1,15 @@
 package com.example.edittana
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.ProductionQuantityLimits
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.Icon
@@ -17,6 +18,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
@@ -28,13 +30,19 @@ fun AppDrawer(
     drawerState: DrawerState,
     scope: CoroutineScope
 ) {
+    val context = LocalContext.current
+    val activity = (context as? Activity)
+
+    val exitApp: () -> Unit = {
+        activity?.finish()
+    }
     ModalDrawerSheet {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("เมนู")
         }
         Divider()
 
-        NavigationDrawerItem(
+        /*NavigationDrawerItem(
             label = { Text("ซื้อ") },
             icon = { Icon(Icons.Default.ShoppingCart, contentDescription = "ซื้อ") },
             selected = false,
@@ -42,7 +50,7 @@ fun AppDrawer(
                 navController.navigate("buy_screen") // Corrected route
                 scope.launch { drawerState.close() }
             }
-        )
+        )*/
         NavigationDrawerItem(
             label = { Text("สินค้า") },
             icon = { Icon(Icons.Default.ProductionQuantityLimits, contentDescription = "สินค้า") },
@@ -87,6 +95,20 @@ fun AppDrawer(
                 navController.navigate("setting_screen") // Corrected route
                 scope.launch { drawerState.close() }
             }
+        )
+        Divider()
+        NavigationDrawerItem(
+            label = { Text("ปิดแอป") },
+            icon = { Icon(Icons.Default.ExitToApp, contentDescription = "ปิดแอป") },
+            selected = false, // ปุ่มนี้ไม่ต้องมีสถานะ "เลือก"
+            onClick = {
+                scope.launch {
+                    drawerState.close()
+                }
+                // เรียกฟังก์ชันปิดแอป
+                exitApp()
+            },
+
         )
     }
 }

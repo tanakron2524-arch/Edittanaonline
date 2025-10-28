@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backspace
@@ -91,7 +89,9 @@ fun QuantityPriceNumpadDialog(
     ) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.width(450.dp), // 1. ปรับความกว้างเป็น 350.dp
+            modifier = Modifier
+                .fillMaxWidth() // <<-- ทำให้ Dialog กว้างเต็มหน้าจอ
+                .padding(horizontal = 8.dp), // <<-- เว้นขอบซ้ายขวาไว้ 24.dp // 1. ปรับความกว้างเป็น 350.dp
             colors = CardDefaults.cardColors(
                 containerColor = Color.LightGray.copy(alpha = 0.9f) // 2. กำหนดสีพื้นหลังเป็นเทาอ่อน
             )
@@ -101,8 +101,8 @@ fun QuantityPriceNumpadDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // --- ส่วนแสดงผล ---
-                Text(product.name ?: "สินค้า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(16.dp))
+               // Text(product.name ?: "สินค้า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+               // Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -134,7 +134,7 @@ fun QuantityPriceNumpadDialog(
                     }
                     // ช่องราคา
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("ราคา/หน่วย", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        Text(product.name ?: "สินค้า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -186,7 +186,8 @@ fun QuantityPriceNumpadDialog(
                                     }
                                 },
                                 modifier = Modifier
-                                    .size(width = 130.dp, height = 60.dp)
+                                    .weight(1f) // <<-- ให้ปุ่มแบ่งความกว้างเท่าๆ กัน
+                                    .height(70.dp) // <<-- คงความสูงไว้เท่าเดิม
                                     .border(BorderStroke(1.dp, Color.Black), shape = RoundedCornerShape(8.dp)),                                shape = RoundedCornerShape(8.dp),
                                 // --- (แก้ไข) เปลี่ยนสีปุ่ม "ลบ" ให้ดูแตกต่าง ---
                                 colors = ButtonDefaults.buttonColors(
@@ -202,7 +203,7 @@ fun QuantityPriceNumpadDialog(
                                         contentDescription = "ลบตัวอักษร"
                                     )
                                 } else {
-                                    Text(key, fontSize = 20.sp)
+                                    Text(key, fontSize = 24.sp)
                                 }
                             }
                         }
@@ -219,7 +220,9 @@ fun QuantityPriceNumpadDialog(
                     // ปุ่ม "ยกเลิก" ที่ล็อคสีแล้ว
                     OutlinedButton(
                         onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f) // <<-- ให้ปุ่มแบ่งความกว้างเท่าๆ กัน
+                            .height(70.dp),
                         shape = RoundedCornerShape(8.dp),
                         // กำหนดสีเส้นขอบให้เป็นสีเทาเข้ม จะได้มองเห็นชัดบนพื้นหลังสีเทาอ่อน
                         border = BorderStroke(1.dp, Color.Gray),
@@ -240,6 +243,7 @@ fun QuantityPriceNumpadDialog(
                         },
                         modifier = Modifier
                             .weight(1f)
+                            .height(70.dp)
                             .border(BorderStroke(1.dp, Color.Black), shape = RoundedCornerShape(8.dp)),
                         shape = RoundedCornerShape(8.dp),
                         // กำหนดสีปุ่มให้เหมือนปุ่ม Numpad (พื้นหลังขาว, ตัวอักษรดำ)
@@ -248,7 +252,7 @@ fun QuantityPriceNumpadDialog(
                             contentColor = Color.Black
                         )
                     ) {
-                        Text("ตกลง")
+                        Text("ตกลง",style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                 }
             }

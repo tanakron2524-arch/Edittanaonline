@@ -50,10 +50,10 @@ class SettingViewModel(application: Application) : AndroidViewModel(application)
             currentState.copy(
                 printerIp = settingsManager.getPrinterIpAddress() ?: "",
                 printerPort = settingsManager.getPrinterPort().toString(),
-                receiptShopName = settingsManager.getReceiptShopName() ?:"", // <<< เพิ่มบรรทัดนี้
-                receiptHeader = settingsManager.getReceiptHeader() ?: "ยินดีต้อนรับ", // <<< เพิ่มบรรทัดนี้
-                receiptPhone = settingsManager.getReceiptPhone() ?: "",
-                receiptCuion = settingsManager.getReceiptCuion() ?: "",
+                receiptShopName = settingsManager.getReceiptShopName() ?:"ชื่อร้าน", // <<< เพิ่มบรรทัดนี้
+                receiptHeader = settingsManager.getReceiptHeader() ?: "ที่อยู่ติดต่อ", // <<< เพิ่มบรรทัดนี้
+                receiptPhone = settingsManager.getReceiptPhone() ?: "012-345-6789",
+                receiptCuion = settingsManager.getReceiptCuion() ?: "ขอบคุณที่ใช้บริการ",
                 autoPrint = settingsManager.getAutoPrint()
             )
         }

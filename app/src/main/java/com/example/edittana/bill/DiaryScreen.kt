@@ -1,5 +1,6 @@
 package com.example.edittana.bill
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,7 +59,21 @@ fun DiaryScreen(
     diaryViewModel: DiaryViewModel = viewModel(factory = DiaryViewModel.Factory)
 ) {
     val uiState by diaryViewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current // ดึง Context มาใช้งาน
 
+    // ฟังก์ชันสำหรับจัดการการพิมพ์/แชร์
+    val handlePrint = { summary: DailySummary ->
+        val reportContent = diaryViewModel.generateDailyReport(summary)
+        val reportSubject = "รายงานสรุป-${summary.formattedDate.replace(", ", "-")}"
+        val sendIntent: Intent = Intent().apply {
+            action = Intent.ACTION_SEND
+            putExtra(Intent.EXTRA_SUBJECT, reportSubject)
+            putExtra(Intent.EXTRA_TEXT, reportContent)
+            type = "text/plain"
+        }
+        val shareIntent = Intent.createChooser(sendIntent, "พิมพ์หรือแชร์รายงาน")
+        context.startActivity(shareIntent)
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -69,22 +86,37 @@ fun DiaryScreen(
             )
         }
     ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+        Box(modifier = Modifier
+            .padding(paddingValues)
+            .fillMaxSize()) {
             when {
                 uiState.isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.summariesByMonth.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("ไม่มีข้อมูลสรุป")
                     }
                 }
+
                 else -> {
                     DiaryList(
                         summariesByMonth = uiState.summariesByMonth,
-                        formatMonthHeader = { yearMonth -> diaryViewModel.formatMonthForHeader(yearMonth) }
+                        formatMonthHeader = { yearMonth ->
+                            diaryViewModel.formatMonthForHeader(
+                                yearMonth
+                            )
+                        },
+                        onPrintClick = { date -> // เพิ่มพารามิเตอร์ onPrintClick
+                            // ค้นหา summary ที่ตรงกับ date ที่ถูกคลิก
+                            val summaryToPrint = uiState.summariesByMonth.values
+                                .flatMap { it.dailySummaries }
+                                .find { it.date.toString() == date }
+                            summaryToPrint?.let { handlePrint(it) }
+                        }
                     )
                 }
             }
@@ -97,6 +129,7 @@ fun DiaryScreen(
 private fun DiaryList(
     summariesByMonth: Map<YearMonth, MonthlySummary>,
     formatMonthHeader: (YearMonth) -> String,
+    onPrintClick: (String) -> Unit // เพิ่มพารามิเตอร์นี้
 ) {
     val expandedMonths = remember { mutableStateMapOf<YearMonth, Boolean>().apply {
         summariesByMonth.keys.forEach { this[it] = true }
@@ -124,7 +157,8 @@ private fun DiaryList(
                     DailySummaryCard(
                         summary = summary,
                         isExpanded = isDayExpanded,
-                        onToggle = { expandedDays[summary.date] = !isDayExpanded }
+                        onToggle = { expandedDays[summary.date] = !isDayExpanded },
+                        onPrintClick = { onPrintClick(summary.date.toString()) } // ส่ง lambda พร้อม date
                     )
                 }
             }
@@ -141,24 +175,30 @@ private fun MonthHeader(
 ) {
     val rotationAngle by animateFloatAsState(targetValue = if (isExpanded) 180f else 0f, label = "")
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle),
         color = MaterialTheme.colorScheme.primaryContainer,
         shadowElevation = 2.dp
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(text = formattedMonthText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.weight(1f))
             Text(text = formattedMonthTotalText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Icon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = "Expand", modifier = Modifier.rotate(rotationAngle).padding(start = 8.dp))
+            Icon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = "Expand", modifier = Modifier
+                .rotate(rotationAngle)
+                .padding(start = 8.dp))
         }
     }
 }
 
 @Composable
-private fun DailySummaryCard(summary: DailySummary, isExpanded: Boolean, onToggle: () -> Unit) {
+private fun DailySummaryCard(summary: DailySummary, isExpanded: Boolean, onToggle: () -> Unit,onPrintClick: () -> Unit ) {
     var expandedCategory by remember { mutableStateOf<String?>(null) }
 
     if (!isExpanded) {
@@ -166,7 +206,9 @@ private fun DailySummaryCard(summary: DailySummary, isExpanded: Boolean, onToggl
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -175,13 +217,23 @@ private fun DailySummaryCard(summary: DailySummary, isExpanded: Boolean, onToggl
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 Text(text = summary.formattedDate, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(onClick = onPrintClick) {
+                    Icon(
+                        imageVector = Icons.Default.Print,
+                        contentDescription = "พิมพ์รายงาน",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Text(
                     text ="เงินสด: ${summary.formattedDayCashFlow}", // Changed to show daily cash flow
                     style = MaterialTheme.typography.bodyMedium, // Corrected font size
                     fontWeight = FontWeight.Bold, 
                     color = if(summary.dayCashFlow >= 0) Color.Blue else Color.Magenta
                 )
+
             }
 
             AnimatedVisibility(visible = isExpanded) {
@@ -245,7 +297,10 @@ private fun ExpandableCategoryRow(
     val rotationAngle by animateFloatAsState(targetValue = if (isExpanded) 180f else 0f, label = "")
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = "Expand Category", modifier = Modifier.rotate(rotationAngle), tint = color)
@@ -315,10 +370,15 @@ private fun ExpandableSummaryItemRow(item: SummarizedItem, isExpanded: Boolean, 
     val rotationAngle by animateFloatAsState(targetValue = if (isExpanded) 180f else 0f, label = "")
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = "Expand Item", modifier = Modifier.rotate(rotationAngle).padding(end = 8.dp))
+            Icon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = "Expand Item", modifier = Modifier
+                .rotate(rotationAngle)
+                .padding(end = 8.dp))
             Text(text = item.productName, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = item.formattedTotalQuantity,

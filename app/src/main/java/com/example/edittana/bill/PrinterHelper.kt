@@ -66,6 +66,7 @@ private object EscPosCommands {
     val BOLD_OFF = byteArrayOf(0x1B, 0x45, 0) // ESC E 0
 
     val TEXT_NORMAL = byteArrayOf(0x1D, 0x21, 0x00)
+
     val TEXT_BIG = byteArrayOf(0x1D, 0x21, 0x11) // Double Height + Double Width
 
     val NEW_LINE: ByteArray = "\n".toByteArray(Charset.forName("CP874"))
@@ -137,7 +138,7 @@ private object EscPosCommandProcessor {
                          outputStream.write(processedLine.toByteArray(thaiCharset))
                      } else {
                          val (left, right) = parts
-                        
+
                         val rightWidthInDots = right.length * charDotWidth
                         val marginDots = 2 * charDotWidth // 2-character margin from the right edge
                         val posRight = LINE_WIDTH_DOTS - rightWidthInDots - marginDots

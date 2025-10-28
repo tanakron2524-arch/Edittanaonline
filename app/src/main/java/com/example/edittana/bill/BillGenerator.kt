@@ -38,7 +38,7 @@ object BillGenerator {
             sb.append("เบอร์โทร : $phoneNumber\n")
         }
         if (transactionId.isNotBlank()) {
-            sb.append("ID: $transactionId\n")
+            sb.append("ID: $relatedParty\n")
         }
         if (displayDate.isNotBlank()) {
             sb.append("วันที่: $displayDate\n")

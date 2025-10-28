@@ -202,6 +202,54 @@ class DiaryViewModel(private val billsRepository: BillsRepository) : ViewModel()
     fun formatMonthForHeader(yearMonth: YearMonth): String {
         return yearMonth.format(monthFormatter)
     }
+    fun generateDailyReport(dailySummary: DailySummary): String {
+        val reportBuilder = StringBuilder()
+
+        // --- ส่วนหัวของรายงาน ---
+        reportBuilder.appendLine("รายงานสรุป ประจำวันที่ ${dailySummary.formattedDate}")
+        reportBuilder.appendLine("--------------------------------------------------")
+
+        // --- สรุปภาพรวมทางการเงิน เหมือนใน Card ---
+        reportBuilder.appendLine("ยอดขาย: ${dailySummary.formattedSales}")
+        reportBuilder.appendLine("ยอดซื้อ: ${dailySummary.formattedPurchases}")
+        reportBuilder.appendLine("ยอดจ่าย: ${dailySummary.formattedExpenses}")
+        reportBuilder.appendLine("เงิน (เข้า/ออก): ${dailySummary.formattedMoney}")
+        reportBuilder.appendLine("กระแสเงินสด (เงินสด): ${dailySummary.formattedDayCashFlow}")
+        reportBuilder.appendLine("--------------------------------------------------\n")
+
+        // ฟังก์ชันช่วยในการสร้างส่วนของรายละเอียดแต่ละประเภท
+        fun appendCategorySection(title: String, items: List<SummarizedItem>, showQuantity: Boolean) {
+            if (items.isNotEmpty()) {
+                reportBuilder.appendLine("--- $title ---")
+                items.forEach { item ->
+                    // ประกอบร่างข้อความแสดงรายการ
+                    val itemText = if (showQuantity) {
+                        "${item.productName} (${item.formattedTotalQuantity} หน่วย)"
+                    } else {
+                        item.productName
+                    }
+                    // จัดคอลัมน์ให้ 'ชื่อรายการ' ชิดซ้าย และ 'ยอดเงิน' ชิดขวา
+                    reportBuilder.appendLine(
+                        String.format("%-35s %15s", itemText, item.formattedTotalValue)
+                    )
+                }
+                reportBuilder.appendLine() // เพิ่มบรรทัดว่างหลังจบแต่ละประเภท
+            }
+        }
+
+        // --- แสดงรายละเอียดทั้งหมด เรียงตามประเภท ---
+        appendCategorySection("ขาย", dailySummary.salesItems, showQuantity = true)
+        appendCategorySection("ซื้อ", dailySummary.purchaseItems, showQuantity = true)
+        appendCategorySection("จ่าย", dailySummary.expenseItems, showQuantity = false)
+        appendCategorySection("เงิน", dailySummary.moneyItems, showQuantity = false)
+
+
+        // --- ส่วนท้าย ---
+        reportBuilder.appendLine("--------------------------------------------------")
+        reportBuilder.appendLine("สิ้นสุดรายงาน")
+
+        return reportBuilder.toString()
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

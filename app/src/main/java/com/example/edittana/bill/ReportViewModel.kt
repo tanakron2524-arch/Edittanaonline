@@ -64,7 +64,7 @@ class BillRedesignViewModel(private val billsRepository: BillsRepository, privat
     private fun mapToBillDisplayItem(billWithItems: BillWithItems): BillDisplayItem {
         val bill = billWithItems.bill
         val localDate = Instant.ofEpochMilli(bill.timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
-        val dailyIndexTitle = if (bill.note!!.toIntOrNull() != null) "รายการที่ ${bill.note}" else ""
+        val dailyIndexTitle = if (bill.note!!.toIntOrNull() != null) "ลำดับที่ ${bill.note}" else ""
 
         return BillDisplayItem(
             id = bill.id.toString(),
@@ -80,6 +80,8 @@ class BillRedesignViewModel(private val billsRepository: BillsRepository, privat
             }
         )
     }
+
+
 
     fun formatDateForHeader(localDate: LocalDate): String {
         return localDate.format(thaiDateHeaderFormatter)

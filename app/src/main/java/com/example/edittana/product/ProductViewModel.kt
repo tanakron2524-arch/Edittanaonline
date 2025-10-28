@@ -36,18 +36,53 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
 
     init {
         viewModelScope.launch {
-            // `init` จะทำหน้าที่แค่ครั้งเดียว คือดึงข้อมูลตั้งต้นจาก DB
-            val initialProducts = repository.allProducts.first() // ดึงข้อมูลชุดแรกมาเลย
-            val initialGroups = (initialProducts.mapNotNull { it.group }.distinct())
+            // เริ่ม "ฟัง" การเปลี่ยนแปลงจากฐานข้อมูล (repository.allProducts)        // โค้ดในนี้จะทำงานทุกครั้งที่ข้อมูลในตาราง Product มีการเปลี่ยนแปลง
+            repository.allProducts.collect { products ->
+                // เมื่อมีข้อมูล (แม้จะเป็น List ว่าง) มาถึง
+                // เราจะรู้ทันทีว่าการโหลดเสร็จสิ้นแล้ว
 
-            _uiState.update {
-                it.copy(
-                    allProducts = initialProducts,
-                    uniqueGroups = initialGroups,
-                    // ตอนเริ่มต้น ให้แสดงสินค้าทั้งหมด (ที่ไม่ใช่ "จ่าย")
-                    displayedProducts = initialProducts.filter { p -> p.group != "จ่าย" },
-                    isLoading = false
-                )
+                // สร้างลิสต์ของหมวดหมู่จากข้อมูลล่าสุด
+                val groupsFromDb = products
+                    .mapNotNull { it.group }
+                    .distinct()
+
+                // เตรียมลิสต์หมวดหมู่สำหรับแสดงผล โดยให้มี "ทั้งหมด" เสมอ
+                val finalGroups = listOf("ทั้งหมด") + groupsFromDb
+
+                // กรองสินค้าเพื่อแสดงผลครั้งแรก
+                // (ใช้ตรรกะเดียวกับ applyFilters แต่ทำกับข้อมูลที่เพิ่งได้รับมา)
+                val currentState = _uiState.value
+                val query = _searchQuery.value
+
+                val productsByGroup = if (currentState.selectedGroupBuy == null) {
+                    products.filter { it.group != "จ่าย" }
+                } else {
+                    products.filter { it.group == currentState.selectedGroupBuy }
+                }
+
+                val finalProducts = if (query.isBlank()) {
+                    productsByGroup
+                } else {
+                    productsByGroup.filter { it.nickname.startsWith(query, ignoreCase = true) }
+                }
+
+                // อัปเดต UI State ด้วยข้อมูลใหม่ทั้งหมดในครั้งเดียว
+                _uiState.update {
+                    it.copy(
+                        isLoading = false, // หยุดโหลดทันทีที่ข้อมูลชุดแรกมาถึง
+                        allProducts = products, // อัปเดต Source of Truth
+                        uniqueGroups = finalGroups.distinct(),
+                        displayedProducts = finalProducts // อัปเดตลิสต์ที่แสดงผล
+                    )
+                }
+            }
+        }
+
+        // สร้าง Coroutine แยกเพื่อ "ฟัง" การเปลี่ยนแปลงของ search query
+        viewModelScope.launch {
+            _searchQuery.collect {
+                // เมื่อ search query เปลี่ยน ให้กรองข้อมูลใหม่เสมอ
+                applyFilters()
             }
         }
     }
@@ -181,13 +216,13 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    BufferedReader(InputStreamReader(inputStream)).use { reader ->
+                    BufferedReader(InputStreamReader(inputStream, "UTF-8")).use { reader ->
                         val products = reader.readLines().drop(1).mapNotNull {
                             val parts = it.split(",")
                             if (parts.size >= 4) {
                                 Product(
                                     id = parts[0].trim(),
-                                    nickname = parts[1].trim(),
+                                    nickname = parts[1].trim().ifBlank { parts[2].trim() },
                                     name = parts[2].trim(),
                                     price = parts[3].trim().toDoubleOrNull() ?: 0.0,
                                     group = parts.getOrNull(4)?.trim(),

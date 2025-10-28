@@ -26,7 +26,7 @@ object AppDestinations {
     const val REPORT_SCREEN = "report_screen"
     const val PAY_SCREEN = "money_screen"
     const val DIARY_SCREEN = "diary"
-    const val SETTINGS_SCREEN = "billdetail_screen"
+
 
 }
 
