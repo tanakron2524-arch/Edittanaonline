@@ -1,79 +1,79 @@
 package com.example.edittana.bill
 
+import android.annotation.SuppressLint
 import android.content.Context
+import com.example.edittana.data.BillWithItems
+import com.example.edittana.setting.SettingsManager
+import java.text.DecimalFormat
+import java.util.Calendar
+import kotlin.math.abs
 
 object BillGenerator {
 
-    data class ItemDetail(
-        val itemName: String,
-        val quantity: Double,
-        val unitPrice: Double,
-        val lineTotal: Double // << **เพิ่มตัวนี้เข้ามา**
-    )
-
-    fun generateBillContent(
-        context: Context,
-        items: List<ItemDetail>,
-        totalAmount: String,
-        transactionType: String, // Kept for compatibility
-        relatedParty: String,    // Kept for compatibility
-        paymentMethod: String,   // Kept for compatibility
-        transactionId: String,
-        displayDate: String
-    ): String {
+    @SuppressLint("DefaultLocale")
+    fun generateBillContent(context: Context, billWithItems: BillWithItems): String {
         val sb = StringBuilder()
-        val prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+        val settingsManager = SettingsManager(context)
+        val separator = "-".repeat(48) // Using a fixed width based on the printer's capability
 
-        val storeName = prefs.getString("receipt_shopname", "ชื่อร้าน") ?: "ชื่อร้าน"
-        val phoneNumber = prefs.getString("receipt_phone", "") ?: ""
-        val receiptCuion = prefs.getString("receipt_cuion", "ขอบคุณที่ใช้บริการ") ?: "ขอบคุณที่ใช้บริการ"
-
-        val separator = "-".repeat(48)
-
-        // --- ส่วนหัว --- 
-        if (storeName.isNotBlank()) {
-            sb.append("[C][BIG]<b>$storeName</b>\n")
+        // 1. Header
+        val storeName = settingsManager.getReceiptShopName()
+        val address = settingsManager.getReceiptHeader()
+        val phone = settingsManager.getReceiptPhone()
+        val calendar = Calendar.getInstance().apply {
+            timeInMillis = billWithItems.bill.timestamp
         }
-        if (phoneNumber.isNotBlank()) {
-            sb.append("เบอร์โทร : $phoneNumber\n")
+
+        // 2. ดึงข้อมูล วัน, เดือน, ปี (ค.ศ.), ชั่วโมง, นาที
+        val day = calendar.get(Calendar.DAY_OF_MONTH)
+        val month = calendar.get(Calendar.MONTH) + 1 // เดือนจะเริ่มนับจาก 0 ดังนั้นต้องบวก 1
+        val christianYear = calendar.get(Calendar.YEAR)
+        val hour = calendar.get(Calendar.HOUR_OF_DAY)
+        val minute = calendar.get(Calendar.MINUTE)
+
+        // 3. แปลงปี ค.ศ. เป็น พ.ศ. (หัวใจสำคัญ)
+        val buddhistYear = christianYear + 543
+
+        // 4. ประกอบร่างข้อความวันที่ขึ้นมาใหม่ด้วยตัวเอง
+        //    ใช้ String.format เพื่อให้เลขมี 0 นำหน้าเสมอ (เช่น 07, 09)
+        val displayDate = String.format(
+            "%02d/%02d/%d %02d:%02d",
+            day, month, buddhistYear, hour, minute
+        )
+        sb.append("[C]<b>[BIG]$storeName</b>\n")
+        if (!address.isNullOrBlank()) sb.append("[L]$address\n")
+        if (!phone.isNullOrBlank()) sb.append("[L]โทร : $phone\n")
+        sb.append("[L]ลำดับ : ${billWithItems.bill.id}\n")
+        sb.append("[L]วันที่ : $displayDate\n")
+        sb.append("$separator\n")
+
+        // 2. Items (Using [CC] and [RR] for columns)
+        val totalFormatter = DecimalFormat("#,##0")
+
+        // Header - <<< แก้ไขหัวตาราง >>>
+        sb.append("<b>[LL]รายการ[ราคา][CC]จำนวน[RR]รวม</b>\n")
+        sb.append("$separator\n")
+
+        // Item loop - <<< แก้ไขรูปแบบรายการสินค้า >>>
+        for (item in billWithItems.items) {
+            val formattedPrice = totalFormatter.format(item.price) // จัดรูปแบบราคาต่อหน่วย
+            val itemNameWithPrice = "${item.name}[$formattedPrice]"
+            val quantity = item.quantity.toString()
+            val total = totalFormatter.format(item.lineTotal)
+            sb.append("<b>[LL]$itemNameWithPrice[CC]$quantity[RR]$total</b>\n")
         }
-        if (transactionId.isNotBlank()) {
-            sb.append("ID: $relatedParty\n")
+        sb.append("$separator\n")
+
+        // 3. Footer
+        val customFooter = settingsManager.getReceiptCuion()
+        val formattedTotal = totalFormatter.format(abs(billWithItems.bill.sumTotal))
+
+        sb.append("[C]<b>[BIG]รวมทั้งหมด: $formattedTotal</b>\n")
+        if(!customFooter.isNullOrBlank()) {
+            sb.append("\n")
+            sb.append("<b>[C]$customFooter\n")
         }
-        if (displayDate.isNotBlank()) {
-            sb.append("วันที่: $displayDate\n")
-        }
-        sb.append("[C]$separator\n")
-
-        // --- ส่วนรายการสินค้า ---
-        sb.append("<b>รายการ[ราคา][CC]จำนวน[RR]รวม</b>\n")
-        sb.append("[C]$separator\n")
-
-        // วนลูปรายการสินค้า
-        items.forEach { item ->
-
-            // **บังคับให้ราคารวมเป็น String ที่จัดรูปแบบแล้ว**
-            val finalLineTotalString: String = "%,.0f".format(item.lineTotal)
-
-            // **บังคับให้จำนวนเป็น String ที่จัดรูปแบบแล้ว**
-            val finalQtyString: String = "%.1f".format(item.quantity)
-
-            // **บังคับให้ราคาต่อหน่วยเป็น String ที่จัดรูปแบบแล้ว**
-            val finalPriceString: String = "%,.1f".format(item.unitPrice)
-
-            sb.append("${item.itemName}[$finalPriceString][CC]$finalQtyString[RR]$finalLineTotalString\n")
-        }
-        sb.append("[C]$separator\n")
-
-        // --- ส่วนท้าย ---
-        val formattedTotal = "%,.0f".format(totalAmount.toDoubleOrNull() ?: 0.0) + " บาท"
-
-        sb.append("[BIG]<b>รวมทั้งหมด   $formattedTotal</b>\n")
-
-        // ข้อความท้ายบิล
-        if (receiptCuion.isNotBlank()) {
-            sb.append("\n[C]$receiptCuion\n\n")
-        }
+        sb.append("\n") // Feed paper before cut
 
         return sb.toString()
     }

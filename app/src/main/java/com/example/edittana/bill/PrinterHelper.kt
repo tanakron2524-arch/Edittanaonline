@@ -68,10 +68,10 @@ private object EscPosCommands {
     val TEXT_NORMAL = byteArrayOf(0x1D, 0x21, 0x00)
 
     val TEXT_BIG = byteArrayOf(0x1D, 0x21, 0x11) // Double Height + Double Width
+    val TEXT_MEDIUM = byteArrayOf(0x1D, 0x21, 0x01) // Normal Height + Normal Width
 
     val NEW_LINE: ByteArray = "\n".toByteArray(Charset.forName("CP874"))
 
-    // Command: ESC $ nL nH - Set absolute print position
     fun setAbsolutePosition(dots: Int): ByteArray {
         val nL = dots % 256
         val nH = dots / 256
@@ -81,49 +81,48 @@ private object EscPosCommands {
 
 private object EscPosCommandProcessor {
     private val thaiCharset = Charset.forName("CP874")
-    // 80mm paper is typically 576 dots wide. (72 chars * 8 dots/char)
-    // 58mm paper is typically 384 dots wide. (48 chars * 8 dots/char)
     private const val LINE_WIDTH_DOTS = 576
 
     fun processAndWrite(outputStream: OutputStream, text: String) {
         text.lines().forEach { line ->
             var processedLine = line
 
-            // --- Style & Size Modifiers ---
             val isBig = processedLine.contains("[BIG]").also { if (it) processedLine = processedLine.replace("[BIG]", "") }
             val isBold = processedLine.contains("<b>").also { if (it) processedLine = processedLine.replace("<b>", "").replace("</b>", "") }
+            val isMeDium=processedLine.contains("<m>").also { if (it) processedLine = processedLine.replace("<m>", "").replace("</m>", "") }
 
             val charDotWidth = if (isBig) 16 else 8
 
             if (isBig) outputStream.write(EscPosCommands.TEXT_BIG)
             if (isBold) outputStream.write(EscPosCommands.BOLD_ON)
-
-            outputStream.write(EscPosCommands.ALIGN_LEFT)
+            if(isMeDium)outputStream.write(EscPosCommands.TEXT_MEDIUM)
+            outputStream.write(EscPosCommands.ALIGN_RIGHT) // <<< ไม่แตะต้องส่วนนี้ >>>
 
             when {
                 processedLine.startsWith("[C]") -> {
                     outputStream.write(EscPosCommands.ALIGN_CENTER)
                     outputStream.write(processedLine.substring(3).toByteArray(thaiCharset))
                 }
-
-                line.contains("[CC]") && line.contains("[RR]") -> {
-                    // 3-Column layout with TRUE RIGHT-ALIGNMENT for numeric columns
-                    val parts = processedLine.split("[CC]", "[RR]").map { it.trim() }
-                    if (parts.size < 3) {
-                        outputStream.write(processedLine.toByteArray(thaiCharset))
-                    } else {
+                processedLine.startsWith("[L]") -> {
+                    outputStream.write(EscPosCommands.ALIGN_LEFT)
+                    outputStream.write(processedLine.substring(3).toByteArray(thaiCharset))
+                }
+                // <<< เพิ่ม case สำหรับ [LL][CC][RR] ที่นี่ >>>
+                line.contains("[LL]") && line.contains("[CC]") && line.contains("[RR]") -> {
+                    val parts = processedLine.split("[LL]", "[CC]", "[RR]").filter { it.isNotEmpty() }
+                    if (parts.size == 3) {
                         val (left, center, right) = parts
 
-                        val centerWidthInDots = center.length * charDotWidth
-                        val rightWidthInDots = right.length * charDotWidth
+                        // Column End Positions (in characters, based on 48 char width)
+                        val col2EndChars = 34 // 22 + 12
+                        val col3EndChars = 47 // 34 + 14
 
-                        val marginDots = 7 * charDotWidth // 2-character margin from the right edge
-                        val endPosRight = LINE_WIDTH_DOTS - marginDots
-                        val endPosCenter = LINE_WIDTH_DOTS - (24 * charDotWidth)
+                        // Convert character positions to dot positions (assuming 12 dots/char for 576/48)
+                        val charWidthDots = 12
+                        val posCenter = (col2EndChars * charWidthDots) - (center.length * charWidthDots)
+                        val posRight = (col3EndChars * charWidthDots) - (right.length * charWidthDots)
 
-                        val posCenter = endPosCenter - centerWidthInDots
-                        val posRight = endPosRight - rightWidthInDots
-
+                        outputStream.write(EscPosCommands.ALIGN_LEFT)
                         outputStream.write(left.toByteArray(thaiCharset))
                         outputStream.write(EscPosCommands.setAbsolutePosition(posCenter))
                         outputStream.write(center.toByteArray(thaiCharset))
@@ -131,33 +130,48 @@ private object EscPosCommandProcessor {
                         outputStream.write(right.toByteArray(thaiCharset))
                     }
                 }
-
-                line.contains("[RR]") -> {
-                     val parts = processedLine.split("[RR]", limit=2).map { it.trim() }
-                     if (parts.size < 2) {
-                         outputStream.write(processedLine.toByteArray(thaiCharset))
-                     } else {
-                         val (left, right) = parts
-
+                // <<< ไม่แตะต้อง case เดิม >>>
+                line.contains("[CC]") && line.contains("[R]") -> {
+                    val parts = processedLine.split("[CC]", "[R]").map { it.trim() }
+                    if (parts.size < 3) {
+                        outputStream.write(processedLine.toByteArray(thaiCharset))
+                    } else {
+                        val (left, center, right) = parts
+                        val centerWidthInDots = center.length * charDotWidth
                         val rightWidthInDots = right.length * charDotWidth
-                        val marginDots = 2 * charDotWidth // 2-character margin from the right edge
-                        val posRight = LINE_WIDTH_DOTS - rightWidthInDots - marginDots
-
-                         outputStream.write(left.toByteArray(thaiCharset))
-                         outputStream.write(EscPosCommands.setAbsolutePosition(posRight))
-                         outputStream.write(right.toByteArray(thaiCharset))
-                     }
+                        val marginDots = 7 * charDotWidth
+                        val endPosRight = LINE_WIDTH_DOTS - marginDots
+                        val endPosCenter = LINE_WIDTH_DOTS - (24 * charDotWidth)
+                        val posCenter = endPosCenter - centerWidthInDots
+                        val posRight = endPosRight - rightWidthInDots
+                        outputStream.write(left.toByteArray(thaiCharset))
+                        outputStream.write(EscPosCommands.setAbsolutePosition(posCenter))
+                        outputStream.write(center.toByteArray(thaiCharset))
+                        outputStream.write(EscPosCommands.setAbsolutePosition(posRight))
+                        outputStream.write(right.toByteArray(thaiCharset))
+                    }
                 }
-
+                line.contains("[R]") -> {
+                    val parts = processedLine.split("[R]", limit=2).map { it.trim() }
+                    if (parts.size < 2) {
+                        outputStream.write(processedLine.toByteArray(thaiCharset))
+                    } else {
+                        val (left, right) = parts
+                        val rightWidthInDots = right.length * charDotWidth
+                        val marginDots = 2 * charDotWidth
+                        val posRight = LINE_WIDTH_DOTS - rightWidthInDots - marginDots
+                        outputStream.write(left.toByteArray(thaiCharset))
+                        outputStream.write(EscPosCommands.setAbsolutePosition(posRight))
+                        outputStream.write(right.toByteArray(thaiCharset))
+                    }
+                }
                 else -> {
                     outputStream.write(processedLine.toByteArray(thaiCharset))
                 }
             }
 
-            // --- Finalize Line ---
             outputStream.write(EscPosCommands.NEW_LINE)
 
-            // Reset styles
             if (isBig) outputStream.write(EscPosCommands.TEXT_NORMAL)
             if (isBold) outputStream.write(EscPosCommands.BOLD_OFF)
         }

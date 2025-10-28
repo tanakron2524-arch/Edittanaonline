@@ -101,8 +101,8 @@ fun QuantityPriceNumpadDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // --- ส่วนแสดงผล ---
-               // Text(product.name ?: "สินค้า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-               // Spacer(Modifier.height(16.dp))
+                Text(product.name ?: "สินค้า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -134,7 +134,7 @@ fun QuantityPriceNumpadDialog(
                     }
                     // ช่องราคา
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(product.name ?: "สินค้า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("ราคา", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
