@@ -195,14 +195,15 @@ private fun BillDetailDialog(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top
                         ) {
+                            val doubleFormat = DecimalFormat("#,##0.#")
                             Text(
-                                text = "${item.productName} [${totalFormatter.format(item.unitPrice)}]",
+                                text = "${item.productName} [${doubleFormat.format(item.unitPrice)}]",
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontFamily = FontFamily.Monospace
                             )
                             Text(
-                                text = qtyFormatter.format(item.quantity),
+                                text = doubleFormat.format(item.quantity),
                                 modifier = Modifier.width(60.dp),
                                 textAlign = TextAlign.End,
                                 style = MaterialTheme.typography.bodyMedium,

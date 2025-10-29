@@ -68,9 +68,9 @@ private object EscPosCommands {
     val TEXT_NORMAL = byteArrayOf(0x1D, 0x21, 0x00)
 
     val TEXT_BIG = byteArrayOf(0x1D, 0x21, 0x11) // Double Height + Double Width
-    val TEXT_MEDIUM = byteArrayOf(0x1D, 0x21, 0x01) // Normal Height + Normal Width
+    val TEXT_MEDIUM = byteArrayOf(0x1D, 0x21, 0x10) // Normal Height + Normal Width
 
-    val NEW_LINE: ByteArray = "\n".toByteArray(Charset.forName("CP874"))
+    val NEW_LINE: ByteArray = "\n".toByteArray(Charset.forName("TIS-620"))
 
     fun setAbsolutePosition(dots: Int): ByteArray {
         val nL = dots % 256
@@ -80,7 +80,7 @@ private object EscPosCommands {
 }
 
 private object EscPosCommandProcessor {
-    private val thaiCharset = Charset.forName("CP874")
+    private val thaiCharset = Charset.forName("TIS-620")
     private const val LINE_WIDTH_DOTS = 576
 
     fun processAndWrite(outputStream: OutputStream, text: String) {

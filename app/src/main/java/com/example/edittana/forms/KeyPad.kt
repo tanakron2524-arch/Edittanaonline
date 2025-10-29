@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -148,7 +149,7 @@ private fun RowScope.Key(
             if (icon != null) {
                 Icon(imageVector = icon, contentDescription = key)
             } else {
-                Text(key ?: "", fontSize = 16.sp, textAlign = TextAlign.Center)
+                Text(key ?: "", fontSize = 18.sp, textAlign = TextAlign.Center,fontWeight = FontWeight.Bold)
             }
         }
     }

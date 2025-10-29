@@ -48,7 +48,7 @@ object BillGenerator {
         sb.append("$separator\n")
 
         // 2. Items (Using [CC] and [RR] for columns)
-        val totalFormatter = DecimalFormat("#,##0")
+        val totalFormatter = DecimalFormat("#,##0.#")
 
         // Header - <<< แก้ไขหัวตาราง >>>
         sb.append("<b>[LL]รายการ[ราคา][CC]จำนวน[RR]รวม</b>\n")
@@ -58,7 +58,7 @@ object BillGenerator {
         for (item in billWithItems.items) {
             val formattedPrice = totalFormatter.format(item.price) // จัดรูปแบบราคาต่อหน่วย
             val itemNameWithPrice = "${item.name}[$formattedPrice]"
-            val quantity = item.quantity.toString()
+            val quantity = totalFormatter.format(item.quantity)
             val total = totalFormatter.format(item.lineTotal)
             sb.append("<b>[LL]$itemNameWithPrice[CC]$quantity[RR]$total</b>\n")
         }

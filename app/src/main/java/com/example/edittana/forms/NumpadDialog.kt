@@ -3,7 +3,7 @@ package com.example.edittana.forms
 
 // ... imports อื่นๆ
 
-import android.icu.text.DecimalFormat
+//import android.icu.text.DecimalFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.edittana.product.Product
+import java.text.DecimalFormat
 
 
 private enum class NumpadFocus { QUANTITY, PRICE }
@@ -73,8 +74,9 @@ fun QuantityPriceNumpadDialog(
     onDismiss: () -> Unit,
     onConfirm: (quantity: Double, price: Double) -> Unit,
 ) {
+    val doubleFormat =DecimalFormat("#,##0.#")
     var quantityString by remember { mutableStateOf("0") }
-    var priceString by remember { mutableStateOf(String.format("%.1f", product.price ?: 0.0)) }
+    var priceString by remember { mutableStateOf(String.format(doubleFormat.format(product.price), product.price ?: 0.0)) }
     var currentFocus by remember { mutableStateOf(NumpadFocus.QUANTITY) }
 
     val activeColor = MaterialTheme.colorScheme.primary
