@@ -15,20 +15,22 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android.icon="@mipmap/hd_image_foreground"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/hd_image_foreground"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MyTanakorn">
+        android:theme="@style/Theme.MyEdittanaonline">
         <service
             android:name=".MyIntentService"
-            android:exported="false"></service>
+            android:exported="false">
+
+        </service>
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.App.Starting"
+            android:theme="@style/Theme.MyEdittanaonline"
             android:screenOrientation="sensorLandscape">
 
             <intent-filter>
