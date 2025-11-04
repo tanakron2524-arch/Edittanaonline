@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:577049669721:android:b47e0720ade14a705b8148",
+        "mobilesdk_app_id": "1:577049669721:android:452f3ccab80587515b8148",
         "android_client_info": {
-          "package_name": "com.example.edittana"
+          "package_name": "com.tana.edittanaonline"
         }
       },
       "oauth_client": [],
