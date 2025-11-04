@@ -3,14 +3,15 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.gms.google.services)
 }
 
 android {
-    namespace = "com.example.edittana"
+    namespace = "com.tana.edittanaonline"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.edittana"
+        applicationId = "com.tana.edittanaonline"
         minSdk = 28
         targetSdk = 36
         versionCode = 1
@@ -50,11 +51,14 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    //implementation("com.github.DantSu:ESCPOS-ThermalPrinter-Android:3.2.0")
-    // Room
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
+    implementation(libs.escpos.printer)
+    implementation("dev.shreyaspatil:capturable:1.0.3")
+
+    // Firebase
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+
 
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.8.0-beta01")
@@ -67,6 +71,10 @@ dependencies {
 
     // Gson
     implementation("com.google.code.gson:gson:2.11.0")
+    implementation(libs.androidx.appcompat)
+    implementation(libs.material)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.constraintlayout)
 
     // Testing
     testImplementation(libs.junit)
