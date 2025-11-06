@@ -28,6 +28,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -77,7 +78,7 @@ fun ReportScreen(
     val settingsUiState by settingViewModel.uiState.collectAsState()
     var billToPrint by remember { mutableStateOf<BillDisplayItem?>(null) } // State สำหรับ CaptureBuyDialog
     var triggerCapture by remember { mutableStateOf(false) } // <--- สร้าง State "ไกปืน"
-
+    var billForAction by remember { mutableStateOf<BillDisplayItem?>(null) }
     var billToDelete by remember { mutableStateOf<BillDisplayItem?>(null) }
     var selectedBillId by remember { mutableStateOf<String?>(null) }
     //.

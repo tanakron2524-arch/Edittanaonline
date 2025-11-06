@@ -24,7 +24,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.chrono.ThaiBuddhistChronology
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
+import java.util.Locale
 import kotlin.math.floor
 
 
@@ -38,11 +41,13 @@ data class CartItem(
 )
 
 data class CartUiState(
+    val isLoading: Boolean = false,
     val cart1Items: List<CartItem> = emptyList(),
     val cart1Total: Double = 0.0,
     val cart2Items: List<CartItem> = emptyList(),
     val cart2Total: Double = 0.0,
     val errorMessage: String? = null
+
 )
 
 
@@ -53,13 +58,13 @@ class CartViewModel(private val billsRepository: BillsRepository, private val ap
 
     private val settingsManager = SettingsManager(application)
 
+    private val thaiDateDisplay =
+        DateTimeFormatter.ofPattern("dd MM yy", Locale.forLanguageTag("th"))
+            .withChronology(ThaiBuddhistChronology.INSTANCE) // <--- เพิ่มบรรทัดนี้
 
 
 
 
-
-    private val _shopPhone = MutableStateFlow("123456789")
-    val shopPhone = _shopPhone.asStateFlow()
 
 
     fun addItemToCart(product: Product, quantity: Double, price: Double, targetCartIndex: Int) {

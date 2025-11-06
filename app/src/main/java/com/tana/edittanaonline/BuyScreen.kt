@@ -79,6 +79,7 @@ import com.tana.edittanaonline.product.ProductViewModel
 import com.tana.edittanaonline.setting.SettingViewModel
 import java.io.File
 import java.text.DecimalFormat
+import java.text.Format
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,7 +119,7 @@ fun BuyScreen(
 
                 Column(
                     modifier = Modifier
-                        .weight(0.20f)
+                        .weight(0.15f)
                         .fillMaxHeight()
                         .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
                 ) {
@@ -136,7 +137,7 @@ fun BuyScreen(
 
                 Column(
                     modifier = Modifier
-                        .weight(0.65f)
+                        .weight(0.63f)
                         .fillMaxHeight()
                         .padding(horizontal = 4.dp)
                 ) {
@@ -197,19 +198,20 @@ fun BuyScreen(
 
                 Column(
                     modifier = Modifier
-                        .weight(0.30f)
+                        .weight(0.22f)
                         .fillMaxHeight()
                         .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
                 ) {
+
                     TabRow(selectedTabIndex = selectedCartTabIndex) {
                         Tab(
                             selected = selectedCartTabIndex == 0,
                             onClick = { selectedCartTabIndex = 0 },
-                            text = { Text("ตะกร้า 1") })
+                            text = { Text("หลัก") })
                         Tab(
                             selected = selectedCartTabIndex == 1,
                             onClick = { selectedCartTabIndex = 1 },
-                            text = { Text("ตะกร้า 2") })
+                            text = { Text("ด่วน") })
                     }
 
                     val activeCartItems = if (selectedCartTabIndex == 0) cartUiState.cart1Items else cartUiState.cart2Items
@@ -318,6 +320,8 @@ fun BuyScreen(
         val activeCartItems = if (selectedCartTabIndex == 0) cartUiState.cart1Items else cartUiState.cart2Items
         val activeCartTotal = if (selectedCartTabIndex == 0) cartUiState.cart1Total else cartUiState.cart2Total
 
+
+        cartViewModel
         CaptureBuyDialog(
             showDialog = showCaptureDialog,
             triggerCapture = triggerCapture, // <--- ส่งสถานะไกปืนเข้าไป
@@ -395,7 +399,8 @@ fun CategoryFilterBuy(
 
     }
     LazyColumn(
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier
+            .fillMaxHeight(),
         contentPadding = PaddingValues(all = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

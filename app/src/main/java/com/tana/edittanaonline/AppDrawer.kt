@@ -4,15 +4,17 @@ import android.app.Activity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.magnifier
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.ProductionQuantityLimits
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Divider
 import androidx.compose.material3.DrawerState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.NavigationDrawerItem
@@ -41,7 +43,7 @@ fun AppDrawer(
         Column(modifier = Modifier.padding(16.dp)) {
             Text("เมนู")
         }
-        Divider()
+        HorizontalDivider(Modifier)
 
         /*NavigationDrawerItem(
             label = { Text("ซื้อ") },
@@ -97,11 +99,11 @@ fun AppDrawer(
                 scope.launch { drawerState.close() }
             }
         )
-        Divider()
+        HorizontalDivider()
         Spacer(Modifier.weight(1f))
         NavigationDrawerItem(
             label = { Text("ปิดแอป") },
-            icon = { Icon(Icons.Default.ExitToApp, contentDescription = "ปิดแอป") },
+            icon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "ปิดแอป") },
             selected = false, // ปุ่มนี้ไม่ต้องมีสถานะ "เลือก"
             onClick = {
                 scope.launch {

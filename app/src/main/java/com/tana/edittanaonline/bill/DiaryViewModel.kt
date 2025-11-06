@@ -23,6 +23,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.chrono.ThaiBuddhistChronology
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
@@ -83,10 +84,14 @@ data class MonthlySummary(
 
 data class DiaryUiState(
     val isLoading: Boolean = true,
-    val summariesByMonth: Map<YearMonth, MonthlySummary> = emptyMap()
+    val summariesByMonth: Map<YearMonth, MonthlySummary> = emptyMap(),
+    val dailyBillsReport: List<DailySummary> = emptyList()
 )
 
 class DiaryViewModel(private val billsRepository: BillsRepository, private val application: Application) : ViewModel() {
+
+
+
 
     private val dayFormatter =
         DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy", Locale.forLanguageTag("th"))
@@ -95,7 +100,7 @@ class DiaryViewModel(private val billsRepository: BillsRepository, private val a
         DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("th"))
 
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm",Locale.forLanguageTag("th"))
-    private val currencyFormatter = NumberFormat.getNumberInstance(Locale("th", "TH")).apply {
+    private val currencyFormatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("th")).apply {
         maximumFractionDigits = 0
     }
     private val selectedDateFlow = MutableStateFlow<LocalDate?>(null)
@@ -255,6 +260,7 @@ class DiaryViewModel(private val billsRepository: BillsRepository, private val a
         println("กำลังเริ่มพิมพ์รายงานสำหรับวันที่: ${summary.formattedDate}")
         // โค้ดสำหรับพิมพ์จริงจะอยู่ที่นี่
     }
+    @Suppress("DEPRECATION")
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

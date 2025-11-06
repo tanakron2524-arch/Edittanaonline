@@ -1,6 +1,5 @@
 package com.tana.edittanaonline.product
 
-import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -40,6 +39,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
     private val _searchQuery = MutableStateFlow("")
     private val _selectedGroup = MutableStateFlow<String?>(null)
 
+
     init {
         viewModelScope.launch {
             combine(
@@ -74,7 +74,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
                         selectedGroupBuy = group
                     )
                 }
-            }.collect{}
+            }.collect {}
         }
     }
 
@@ -200,3 +200,6 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
         }
     }
 }
+
+
+

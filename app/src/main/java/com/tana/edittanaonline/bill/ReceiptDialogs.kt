@@ -32,7 +32,11 @@ import dev.shreyaspatil.capturable.Capturable
 import dev.shreyaspatil.capturable.controller.rememberCaptureController
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
+import java.time.chrono.ThaiBuddhistChronology
+import java.util.Date
 import java.util.Locale
+
+
 
 
 @Composable
@@ -235,10 +239,13 @@ fun ReceiptBuyContent(
 ) {
 
     val decimalFormat = DecimalFormat("#,##0.##")
-    val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+    val sdf = SimpleDateFormat("dd/MM/yy HH:mm", Locale.getDefault(   ))
     // 2. ดึงเวลาปัจจุบันของเครื่องมาจัดรูปแบบ
     val displayDate = sdf.format(java.util.Date())
-    //
+    val thaiBuddhistChronology = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault(   )).applyLocalizedPattern("yMd H:mm")
+
+
+    val   thaidisplayDate= displayDate
 
     Column(
         modifier = modifier
@@ -260,7 +267,7 @@ fun ReceiptBuyContent(
             horizontalAlignment = Alignment.Start
         ) {
             Text("เบอร์ : $shopPhone", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-            Text("วันที่ : $displayDate", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text("วันที่ : $thaidisplayDate", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         }
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -275,7 +282,7 @@ fun ReceiptBuyContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(2.dp) // <-- หนา 2.dp
+                .height(1.dp) // <-- หนา 2.dp
                 .background(color = androidx.compose.ui.graphics.Color.Black) // <-- สีดำ
         )
 
@@ -313,21 +320,18 @@ fun ReceiptBuyContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(2.dp) // <-- หนา 2.dp
+                .height(1.dp) // <-- หนา 2.dp
                 .background(color = androidx.compose.ui.graphics.Color.Black) // <-- สีดำ
         )
-        Spacer(modifier = Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center
         ) {
+            Spacer(modifier = Modifier.height(12.dp))
+
+
             Text(
-                "ยอดรวม: ",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "${decimalFormat.format(currentTotal)}",
+                "ยอดรวม:${decimalFormat.format(currentTotal)}",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
 
