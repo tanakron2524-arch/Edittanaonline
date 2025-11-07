@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "com.tana.edittanaonline"
-        minSdk = 28
+        minSdk = 30
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -42,7 +42,7 @@ android {
 }
 
 dependencies {
-   // implementation("androidx.core:core-splashscreen:1.0.1")
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

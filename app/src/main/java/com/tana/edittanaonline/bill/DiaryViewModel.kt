@@ -84,6 +84,7 @@ data class MonthlySummary(
 
 data class DiaryUiState(
     val isLoading: Boolean = true,
+    val selectedDateForDetail: LocalDate? = null,
     val summariesByMonth: Map<YearMonth, MonthlySummary> = emptyMap(),
     val dailyBillsReport: List<DailySummary> = emptyList()
 )

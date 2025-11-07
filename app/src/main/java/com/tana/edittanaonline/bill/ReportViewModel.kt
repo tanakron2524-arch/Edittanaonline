@@ -28,7 +28,7 @@ import kotlin.math.abs
 class BillRedesignViewModel(private val billsRepository: BillsRepository, private val application: Application) : ViewModel() {
 
     private val thaiDateHeaderFormatter =
-        DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy", Locale.forLanguageTag("th"))
+        DateTimeFormatter.ofPattern("E ,dd MMM yy", Locale.forLanguageTag("th"))
             .withChronology(ThaiBuddhistChronology.INSTANCE) // <--- เพิ่มบรรทัดนี้
 
     private val receiptDateTimeFormatter =

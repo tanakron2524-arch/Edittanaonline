@@ -3,6 +3,7 @@ package com.tana.edittanaonline.bill
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Print
@@ -81,17 +83,36 @@ fun ReportScreen(
     var billForAction by remember { mutableStateOf<BillDisplayItem?>(null) }
     var billToDelete by remember { mutableStateOf<BillDisplayItem?>(null) }
     var selectedBillId by remember { mutableStateOf<String?>(null) }
-    //.
+    var showDatePicker by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("รายงานบิล") },
+                title = { Text("ใบเสร็จ") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "กลับ"
+                        )
+                    }
+                },
+                actions = {
+                    // --- เพิ่มปุ่มสำหรับเปิด Date Picker ---
+                    Row(
+                        modifier = Modifier
+                            .clickable { showDatePicker = true }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text ="เลือกวัน", // แสดงวันที่ที่เลือก
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Icon(
+                            imageVector = Icons.Default.CalendarToday,
+                            contentDescription = "เลือกวันที่"
                         )
                     }
                 }
@@ -372,7 +393,8 @@ private fun BillListUi(
                     formattedTotalCash = dailySummary.formattedTotalCash,
                     isExpanded = isExpanded,
                     onToggle = { expandedState[date] = !isExpanded },
-                    onCardClick = { onCardClick(dailySummary.items.first()) }
+                    onCardClick = { onCardClick(dailySummary.items.first()) },
+                    onLongClick = { onCardClick(dailySummary.items.first()) }
                 )
             }
             if (isExpanded) {
@@ -389,6 +411,7 @@ private fun BillListUi(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class) // เพิ่ม Annotation นี้เข้าไปบนหัวฟังก์ชัน DateHeaderUi
 @Composable
 private fun DateHeaderUi(
     formattedDateText: String,
@@ -399,7 +422,8 @@ private fun DateHeaderUi(
     formattedTotalCash: String,
     isExpanded: Boolean,
     onToggle: () -> Unit,
-    onCardClick: () -> Unit
+    onCardClick: () -> Unit,
+    onLongClick: () -> Unit
 ) {
     val rotationAngle by animateFloatAsState(targetValue = if (isExpanded) 180f else 0f, label = "arrowRotation")
 
@@ -407,7 +431,10 @@ private fun DateHeaderUi(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clickable(onClick = onToggle),
+            .combinedClickable(
+                onClick = onToggle,      // การกดธรรมดา: ทำการยุบ/ขยายเหมือนเดิม
+                onLongClick = onLongClick  // การกดค้าง: เรียกใช้ lambda ที่เราจะส่งเข้ามา
+            ),
         color = MaterialTheme.colorScheme.surfaceVariant,
         shadowElevation = 2.dp
     ) {

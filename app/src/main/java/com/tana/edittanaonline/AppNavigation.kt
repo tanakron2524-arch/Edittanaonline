@@ -30,12 +30,12 @@ object AppDestinations {
     const val REPORT_SCREEN = "report_screen"
     const val PAY_SCREEN = "money_screen"
     const val DIARY_SCREEN = "diary"
-    const val DIARY_SCREEN_DETAIL = "diary_detail"
+    const val REPORT_SCREEN_DETAIL = "diary_detail"
 }
 
 object DiaryDetailDest {
     const val dateArg = "diary_date"
-    val route = "${AppDestinations.DIARY_SCREEN_DETAIL}/{${dateArg}}"
+    val route = "${AppDestinations.REPORT_SCREEN_DETAIL}/{${dateArg}}"
 }
 
 class AppNavigationActions(private val navController: NavHostController) {
@@ -44,29 +44,29 @@ class AppNavigationActions(private val navController: NavHostController) {
     }
     val navigateToBuyScreen: () -> Unit = {
         navController.navigate(AppDestinations.BUY_SCREEN) { launchSingleTop = true }
-    }
 
-    val navigateToSalesScreen: () -> Unit = {
-        navController.navigate(AppDestinations.SALES_SCREEN) { launchSingleTop = true }
-    }
-    val navigateToReportBillScreen: () -> Unit = {
-        navController.navigate(AppDestinations.REPORT_SCREEN) { launchSingleTop = true }
     }
     val navigateToProductScreen: () -> Unit = {
         navController.navigate(AppDestinations.PRODUCT_SCREEN) { launchSingleTop = true }
     }
-
     val navigateToPayScreen: () -> Unit = {
         navController.navigate(AppDestinations.PAY_SCREEN) { launchSingleTop = true }
     }
+
+    val navigateToReportBillScreen: () -> Unit = {
+        navController.navigate(AppDestinations.REPORT_SCREEN) { launchSingleTop = true }
+    }
+    val navigateToDiaryDetail: (String) -> Unit = { date ->
+        navController.navigate("${AppDestinations.REPORT_SCREEN_DETAIL}/${date}")
+    }
+
     val navigateToDiaryScreen: () -> Unit = {
         navController.navigate(AppDestinations.DIARY_SCREEN) { launchSingleTop = true }
     }
-
-
-    val navigateToDiaryDetail: (String) -> Unit = { date ->
-        navController.navigate("${AppDestinations.DIARY_SCREEN_DETAIL}/${date}")
+    val navigateToSalesScreen: () -> Unit = {
+        navController.navigate(AppDestinations.SALES_SCREEN) { launchSingleTop = true }
     }
+
 
     val navigateToSettings: () -> Unit = {
         navController.navigate(AppDestinations.SETTING_SCREEN) { launchSingleTop = true }
