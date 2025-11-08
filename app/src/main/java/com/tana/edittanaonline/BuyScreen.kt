@@ -222,7 +222,7 @@ fun BuyScreen(
                         .fillMaxWidth()) {
                         if (activeCartItems.isEmpty()) {
                             Text(
-                                text = "ยอด: ฿${"%,.0f".format(lastBillTotal)}",
+                                text = "ตะกร้าว่างเปล่า...",
                                 modifier = Modifier.align(Alignment.Center),
                                 style = MaterialTheme.typography.bodyLarge,
                                 textAlign = TextAlign.Center
@@ -686,7 +686,7 @@ fun ViewDialogBuy(
                         Button(
                             onClick = { onConfirm(status, selectedPayment) }
                         ) {
-                            Text("บันทึกใบรับซื้อ")
+                            Text("บันทึก")
                         }
                     }
                 }

@@ -81,7 +81,7 @@ fun AppDrawer(
                 scope.launch { drawerState.close() }
             }
         )
-        NavigationDrawerItem(
+       /* NavigationDrawerItem(
             label = { Text("รายวัน") },
             icon = { Icon(Icons.Default.DateRange, contentDescription = "ไดอารี่สรุป") },
             selected = false,
@@ -89,7 +89,7 @@ fun AppDrawer(
                 navController.navigate("diary") // Corrected route
                 scope.launch { drawerState.close() }
             }
-        )
+        )*/
         NavigationDrawerItem(
             label = { Text("ตั้งค่า") },
             icon = { Icon(Icons.Default.Settings, contentDescription = "ตั้งค่า") },

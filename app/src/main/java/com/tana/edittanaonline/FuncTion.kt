@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -43,7 +46,7 @@ fun RemoveConfirmationDialog(
         text = { Text("คุณต้องการลบ '$itemName' ออกจากตะกร้าหรือไม่?") },
         confirmButton = {
             Button(
-                onClick = {
+                onClick = { 
                     onConfirm() // เรียก onConfirm กลับไปให้ ViewModel จัดการต่อ
                 }
             ) {
@@ -62,19 +65,9 @@ fun RemoveConfirmationDialog(
     )
 }
 
-// ในไฟล์ FuncTion.kt
-// ในไฟล์ FuncTion.kt
-// *** คัดลอกไปวางทับ fun viewDialog ตัวเก่าทั้งหมด ***
-// ในไฟล์ FuncTion.kt
-// *** คัดลอกไปวางทับ fun viewDialog ตัวเก่าทั้งหมด ***
-// ในไฟล์ FuncTion.kt
-// *** คัดลอกไปวางทับ fun viewDialog ตัวเก่าทั้งหมด ***
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewDialog(
-
-
     showDialog: Boolean,
     currentTotal: Double,
     paymentMethods: List<String>,
@@ -85,27 +78,22 @@ fun ViewDialog(
     onConfirm: (seller: String, payment: String) -> Unit,
     itemsInCart: List<CartItem>,
 ) {
-    // ไม่จำเป็นต้องคำนวณ total ใหม่ เพราะ currentTotal ถูกส่งมาแล้ว
-    // val actualTotal = itemsInCart.sumOf { (it.product.price ?: it.product.price) * it.quantity }
-
     if (showDialog) {
-        // ใช้ Dialog เป็น Container หลัก
         Dialog(onDismissRequest = onDismissRequest) {
-            // ใช้ Card เพื่อสร้างพื้นหลังและขอบโค้งมนสวยงาม
             Card(
                 modifier = Modifier
-                    .width(404.dp) // ทำให้ Dialog กว้างเกือบเต็มจอ
+                    .width(404.dp) 
                     .wrapContentHeight(),
-                shape = RoundedCornerShape(16.dp), // ขอบโค้งมนมากขึ้น
+                shape = RoundedCornerShape(16.dp),
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp) // เพิ่ม Padding รอบๆ ให้ดูโปร่ง
+                    modifier = Modifier.padding(24.dp)
                 ) {
                     val decimalFormat = DecimalFormat("#,##0.##")
                     // --- 1. Title ---
                     Text(
                         text = "ข้อมูลการ${status}",
-                        style = MaterialTheme.typography.headlineSmall, // ใช้ Style ที่ใหญ่และชัดเจน
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
@@ -127,9 +115,13 @@ fun ViewDialog(
                     }
                     HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
 
-                    // --- 2.2 Table Body (ใช้ LazyColumn เพื่อรองรับรายการเยอะๆ) ---
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        itemsInCart.forEach { cartItem ->
+                    // --- 2.2 Table Body (using LazyColumn for scrollable list) ---
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp) // **This is the key change**
+                    ) {
+                        items(itemsInCart) { cartItem ->
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                 Text(
                                     text = "${cartItem.name} [${decimalFormat.format(cartItem.price)}]",
@@ -178,8 +170,11 @@ fun ViewDialog(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // --- 4. Payment Method ---
-                    Row(modifier = Modifier.fillMaxWidth()) {
+                    // --- 4. Payment Method & Actions ---
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         paymentMethods.forEach { method ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -188,7 +183,7 @@ fun ViewDialog(
                                         selected = (method == selectedPayment),
                                         onClick = { onPaymentSelected(method) }
                                     )
-                                    .padding(end = 16.dp) // เพิ่มระยะห่างระหว่างตัวเลือก
+                                    .padding(end = 16.dp)
                             ) {
                                 RadioButton(
                                     selected = (method == selectedPayment),
@@ -197,6 +192,7 @@ fun ViewDialog(
                                 Text(text = method, style = MaterialTheme.typography.bodyLarge)
                             }
                         }
+                        Spacer(modifier = Modifier.weight(1f)) // Spacer to push buttons to the end
                         TextButton(onClick = onDismissRequest) {
                             Text("ยกเลิก")
                         }
@@ -204,18 +200,9 @@ fun ViewDialog(
                         Button(
                             onClick = { onConfirm(status, selectedPayment) }
                         ) {
-                            Text("บันทึกใบรับซื้อ")
+                            Text("บันทึก")
                         }
                     }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // --- 5. Action Buttons ---
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        
                 } // End Column
             } // End Card
         } // End Dialog

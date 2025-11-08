@@ -30,7 +30,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -66,13 +65,16 @@ import com.tana.edittanaonline.ui.theme.fabColorBlue
 import com.tana.edittanaonline.ui.theme.fabColorGreen
 import java.text.DecimalFormat
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportScreen(
+fun BillScreen(
     onNavigateUp: () -> Unit,
-    billViewModel: BillRedesignViewModel = viewModel(factory = BillRedesignViewModel.Factory),
+    billViewModel: BillViewModel = viewModel(factory = BillViewModel.Factory),
     settingViewModel: SettingViewModel = viewModel(factory = SettingViewModel.Factory),
     cartViewModel: CartViewModel = viewModel(factory = CartViewModel.Factory)
 ) {
@@ -83,12 +85,57 @@ fun ReportScreen(
     var billForAction by remember { mutableStateOf<BillDisplayItem?>(null) }
     var billToDelete by remember { mutableStateOf<BillDisplayItem?>(null) }
     var selectedBillId by remember { mutableStateOf<String?>(null) }
-    var showDatePicker by remember { mutableStateOf(false) }
+
+    var summaryForDialog by remember { mutableStateOf<DailyBillSummary?>(null) }
+
+    // --- New States for Monthly Summary and Picker ---
+    var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
+    var showMonthPicker by remember { mutableStateOf(false) }
+    val monthYearFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("th")) }
+    val currencyFormatter = remember { DecimalFormat("#,##0") }
+    val percentFormatter = remember { DecimalFormat("##0.0").apply { positiveSuffix = "%" } }
+
+    summaryForDialog?.let {
+        DailyDetailDialog(
+            summary = it,
+            onDismiss = { summaryForDialog = null }
+        )
+    }
+
+    if (showMonthPicker) {
+        MonthPickerDialog(
+            currentMonth = selectedMonth,
+            onMonthSelected = { 
+                selectedMonth = it
+                showMonthPicker = false
+             },
+            onDismiss = { showMonthPicker = false }
+        )
+    }
+
+    // --- Calculations for the current selected month ---
+    val filteredBills = remember(uiState.billsByDate, selectedMonth) {
+        uiState.billsByDate.filterKeys { YearMonth.from(it) == selectedMonth }
+    }
+
+    val monthlyTotals = remember(filteredBills) {
+        val totalSell = filteredBills.values.sumOf { it.totalSell }
+        val totalBuy = filteredBills.values.sumOf { it.totalBuy }
+        val totalSpend = filteredBills.values.sumOf { it.totalSpend }
+        val profitPercent = if (totalBuy > 0.0) ((totalSell - totalBuy) / totalBuy) * 100 else 0.0
+
+        object {
+            val sell = currencyFormatter.format(totalSell)
+            val buy = currencyFormatter.format(totalBuy)
+            val spend = currencyFormatter.format(totalSpend)
+            val profit = "${percentFormatter.format(profitPercent)}"
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("ใบเสร็จ") },
+                title = { Text("บิลและรายงาน") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {
                         Icon(
@@ -98,30 +145,40 @@ fun ReportScreen(
                     }
                 },
                 actions = {
-                    // --- เพิ่มปุ่มสำหรับเปิด Date Picker ---
-                    Row(
-                        modifier = Modifier
-                            .clickable { showDatePicker = true }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text ="เลือกวัน", // แสดงวันที่ที่เลือก
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Icon(
-                            imageVector = Icons.Default.CalendarToday,
-                            contentDescription = "เลือกวันที่"
-                        )
+                    Column(modifier = Modifier.padding(end = 16.dp), horizontalAlignment = Alignment.End) {
+                        // --- Monthly Summary Row ---
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("ขาย: ${monthlyTotals.sell}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF00897B), fontWeight = FontWeight.SemiBold)
+                            Text("ซื้อ: ${monthlyTotals.buy}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE53935), fontWeight = FontWeight.SemiBold)
+                            Text("จ่าย: ${monthlyTotals.spend}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFB8C00), fontWeight = FontWeight.SemiBold)
+                            Text("กำไร: ${monthlyTotals.profit}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        // --- Month Picker Row ---
+                        Row(
+                            modifier = Modifier.clickable { showMonthPicker = true },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = selectedMonth.format(monthYearFormatter),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Icon(
+                                imageVector = Icons.Default.CalendarToday,
+                                contentDescription = "เลือกเดือน"
+                            )
+                        }
                     }
                 }
             )
         }
     ) { paddingValues ->
-        Box(modifier = Modifier
-            .padding(paddingValues)
-            .fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+        ) {
             when {
                 uiState.isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -129,25 +186,27 @@ fun ReportScreen(
                     }
                 }
 
-                uiState.billsByDate.isEmpty() -> {
+                filteredBills.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("ไม่มีข้อมูลบิล")
+                        Text("ไม่มีข้อมูลบิลในเดือนนี้")
                     }
                 }
 
                 else -> {
                     BillListUi(
-                        billsByDate = uiState.billsByDate,
+                        billsByDate = filteredBills, // Use the filtered list
                         formatDateHeader = { localDate ->
                             billViewModel.formatDateForHeader(
                                 localDate
                             )
                         },
                         onDeleteRequest = { bill -> billToDelete = bill },
-                        // --- แก้ไข onCardClick ตรงนี้ ---
                         onCardClick = { bill ->
-                            selectedBillId = bill.id // 1. สั่งเปิด DetailDialog
-                            billToPrint = bill      // 2. สั่งเปิด CaptureBuyDialog
+                            selectedBillId = bill.id
+                            billToPrint = bill
+                        },
+                        onDateHeaderLongClick = { date ->
+                            summaryForDialog = uiState.billsByDate[date]
                         }
                     )
                 }
@@ -167,18 +226,18 @@ fun ReportScreen(
     }
 
     selectedBillId?.let { billId ->
-        val billToShow = uiState.billsByDate.values            .flatMap { it.items }
+        val billToShow = uiState.billsByDate.values
+            .flatMap { it.items }
             .find { it.id == billId }
 
         billToShow?.let { currentBillDetails ->
             BillDetailDialog(
                 bill = currentBillDetails,
                 onDismiss = { selectedBillId = null },
-                // --- แก้ไขส่วน onPrint ---
                 onPrint = {
-                    selectedBillId = null // ปิด DetailDialog
-                    billToPrint = currentBillDetails // สั่งให้ CaptureBuyDialog ทำงาน
-                    triggerCapture=true
+                    selectedBillId = null
+                    billToPrint = currentBillDetails
+                    triggerCapture = true
                 },
                 onUpdatePaymentMethod = { newMethod ->
                     billViewModel.updatePaymentMethod(currentBillDetails.id, newMethod)
@@ -187,7 +246,6 @@ fun ReportScreen(
         }
     }
 
-    // --- เพิ่มส่วนนี้เข้าไปทั้งหมด ---
     billToPrint?.let { bill ->
         val itemsForReceipt = bill.itemsInBill.map {
             CartItem(
@@ -201,27 +259,61 @@ fun ReportScreen(
         }
         CaptureBillConfirmationDialog(
             showDialog = true,
-            triggerCapture= triggerCapture,
+            triggerCapture = triggerCapture,
             shopName = settingsUiState.receiptShopName,
             shopPhone = settingsUiState.receiptPhone,
             receiptCuion = settingsUiState.receiptCuion,
             bill = bill,
             onDismissRequest = {
-                // --- เมื่อกดปิด ให้เคลียร์ทุกอย่าง ---
                 billToPrint = null
                 triggerCapture = false
-                selectedBillId = null // เคลียร์ตัวนี้ด้วย เพื่อความแน่นอน
+                selectedBillId = null
             },
             onConfirmPrint = { capturedBitmap ->
                 cartViewModel.printBill(capturedBitmap)
-                // --- เมื่อพิมพ์เสร็จ ก็ให้เคลียร์ทุกอย่าง ---
                 billToPrint = null
                 triggerCapture = false
-                selectedBillId = null // เคลียร์ตัวนี้ด้วย
+                selectedBillId = null
             }
         )
     }
 }
+
+@Composable
+fun MonthPickerDialog(
+    currentMonth: YearMonth,
+    onMonthSelected: (YearMonth) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val months = remember {
+        (0..24).map { YearMonth.now().minusMonths(it.toLong()) }
+    }
+    val monthYearFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("th")) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("เลือกเดือน") },
+        text = {
+            LazyColumn {
+                items(months) {
+                    month ->
+                    TextButton(
+                        onClick = { onMonthSelected(month) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(month.format(monthYearFormatter))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("ยกเลิก")
+            }
+        }
+    )
+}
+
 
 @Composable
 private fun BillDetailDialog(
@@ -248,7 +340,6 @@ private fun BillDetailDialog(
                 Text("วันที่: ${bill.formattedFullDate}", style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // --- Item Header ---
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -276,7 +367,6 @@ private fun BillDetailDialog(
                 }
                 Divider(modifier = Modifier.padding(vertical = 4.dp))
 
-                // --- Item List ---
                 LazyColumn(modifier = Modifier.height(150.dp)) {
                     items(bill.itemsInBill) { item ->
                         Row(
@@ -372,6 +462,7 @@ private fun BillListUi(
     formatDateHeader: (LocalDate) -> String,
     onDeleteRequest: (BillDisplayItem) -> Unit,
     onCardClick: (BillDisplayItem) -> Unit,
+    onDateHeaderLongClick: (LocalDate) -> Unit
 ) {
     val expandedState = remember { mutableStateMapOf<LocalDate, Boolean>().apply {
         billsByDate.keys.forEach { this[it] = false }
@@ -394,7 +485,7 @@ private fun BillListUi(
                     isExpanded = isExpanded,
                     onToggle = { expandedState[date] = !isExpanded },
                     onCardClick = { onCardClick(dailySummary.items.first()) },
-                    onLongClick = { onCardClick(dailySummary.items.first()) }
+                    onLongClick = { onDateHeaderLongClick(date) }
                 )
             }
             if (isExpanded) {
@@ -411,7 +502,7 @@ private fun BillListUi(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class) // เพิ่ม Annotation นี้เข้าไปบนหัวฟังก์ชัน DateHeaderUi
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DateHeaderUi(
     formattedDateText: String,
@@ -432,8 +523,8 @@ private fun DateHeaderUi(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .combinedClickable(
-                onClick = onToggle,      // การกดธรรมดา: ทำการยุบ/ขยายเหมือนเดิม
-                onLongClick = onLongClick  // การกดค้าง: เรียกใช้ lambda ที่เราจะส่งเข้ามา
+                onClick = onToggle,
+                onLongClick = onLongClick
             ),
         color = MaterialTheme.colorScheme.surfaceVariant,
         shadowElevation = 2.dp

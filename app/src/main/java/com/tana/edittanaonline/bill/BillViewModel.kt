@@ -25,7 +25,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
-class BillRedesignViewModel(private val billsRepository: BillsRepository, private val application: Application) : ViewModel() {
+class BillViewModel(private val billsRepository: BillsRepository, private val application: Application) : ViewModel() {
 
     private val thaiDateHeaderFormatter =
         DateTimeFormatter.ofPattern("E ,dd MMM yy", Locale.forLanguageTag("th"))
@@ -146,7 +146,7 @@ class BillRedesignViewModel(private val billsRepository: BillsRepository, privat
                         .build()
                 }
                 val billsRepository = FirebaseBillsRepository(firestore)
-                BillRedesignViewModel(billsRepository, application)
+                BillViewModel(billsRepository, application)
             }
         }
     }
