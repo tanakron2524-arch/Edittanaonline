@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.text.DecimalFormat
 import java.util.UUID
 
 data class ProductUiState(
@@ -35,7 +36,7 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
 
     private val _uiState = MutableStateFlow(ProductUiState())
     val uiState: StateFlow<ProductUiState> = _uiState.asStateFlow()
-
+    private val currencyFormatter = DecimalFormat("#,##0.#")
     private val _searchQuery = MutableStateFlow("")
     private val _selectedGroup = MutableStateFlow<String?>(null)
 

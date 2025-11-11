@@ -68,6 +68,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,7 +94,7 @@ fun BillScreen(
     var showMonthPicker by remember { mutableStateOf(false) }
     val monthYearFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("th")) }
     val currencyFormatter = remember { DecimalFormat("#,##0") }
-    val percentFormatter = remember { DecimalFormat("##0.0").apply { positiveSuffix = "%" } }
+    val percentFormatter = remember { DecimalFormat("##0.00").apply { positiveSuffix = "%" } }
 
     summaryForDialog?.let {
         DailyDetailDialog(
@@ -122,8 +123,12 @@ fun BillScreen(
         val totalSell = filteredBills.values.sumOf { it.totalSell }
         val totalBuy = filteredBills.values.sumOf { it.totalBuy }
         val totalSpend = filteredBills.values.sumOf { it.totalSpend }
-        val profitPercent = if (totalBuy > 0.0) ((totalSell - totalBuy) / totalBuy) * 100 else 0.0
-
+        val absoluteTotalBuy = abs(totalBuy)
+        val profitPercent = when {
+            absoluteTotalBuy > 0.0 -> ((totalSell - absoluteTotalBuy) / absoluteTotalBuy) * 100
+            totalSell > 0.0 -> 999.99 // กรณีไม่มีทุนแต่มีขาย
+            else -> 0.0
+        }
         object {
             val sell = currencyFormatter.format(totalSell)
             val buy = currencyFormatter.format(totalBuy)
@@ -151,7 +156,7 @@ fun BillScreen(
                             Text("ขาย: ${monthlyTotals.sell}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF00897B), fontWeight = FontWeight.SemiBold)
                             Text("ซื้อ: ${monthlyTotals.buy}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE53935), fontWeight = FontWeight.SemiBold)
                             Text("จ่าย: ${monthlyTotals.spend}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFB8C00), fontWeight = FontWeight.SemiBold)
-                            Text("กำไร: ${monthlyTotals.profit}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text("%: ${monthlyTotals.profit}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(Modifier.height(4.dp))
                         // --- Month Picker Row ---

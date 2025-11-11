@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -610,8 +611,12 @@ fun ViewDialogBuy(
                     HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
 
                     // --- 2.2 Table Body (ใช้ LazyColumn เพื่อรองรับรายการเยอะๆ) ---
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        itemsInCart.forEach { cartItem ->
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp) // **This is the key change**
+                    ) {
+                        items(itemsInCart) { cartItem ->
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                 Text(
                                     text = "${cartItem.name} [${decimalFormat.format(cartItem.price)}]",

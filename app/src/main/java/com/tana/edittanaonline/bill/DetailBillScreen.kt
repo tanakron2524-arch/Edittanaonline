@@ -140,7 +140,7 @@ private fun DailyProductSummaryContent(summary: DailyBillSummary) {
         ) {
             Spacer(modifier = Modifier.width(32.dp)) // Alignment for expand icon
             Text("รายการ", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("จำนวนรวม", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.width(80.dp), textAlign = TextAlign.End)
+            Text("จำนวน", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.width(80.dp), textAlign = TextAlign.End)
             Text("ยอดรวม", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
         }
         Divider()
@@ -151,10 +151,10 @@ private fun DailyProductSummaryContent(summary: DailyBillSummary) {
 
                 if (!productsInStatus.isNullOrEmpty()) {
                     val totalAmount = when (status) {
-                        "ขาย" -> summary.formattedTotalSell
-                        "ซื้อ" -> summary.formattedTotalBuy
-                        "จ่าย" -> summary.formattedTotalSpend
                         "เงิน" -> summary.formattedTotalCash
+                        "ขาย" -> summary.formattedTotalSell
+                        "จ่าย" -> summary.formattedTotalSpend
+                        "ซื้อ" -> summary.formattedTotalBuy
                         else -> ""
                     }
 
@@ -227,9 +227,9 @@ private fun ExpandableProductItem(
                     .padding(end = 8.dp)
                     .rotate(rotationAngle)
             )
-            Text(product.productName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(product.productName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(numberFormatter.format(product.totalQuantity), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(80.dp), textAlign = TextAlign.End)
-            Text(currencyFormatter.format(product.totalValue), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
+            Text(currencyFormatter.format(product.totalValue), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
         }
 
         // Expanded View: Transaction Details

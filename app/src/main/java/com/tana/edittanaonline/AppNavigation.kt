@@ -59,8 +59,8 @@ class AppNavigationActions(private val navController: NavHostController) {
     val navigateToProductScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.PRODUCT_SCREEN) }
     val navigateToPayScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.PAY_SCREEN) }
     val navigateToReportBillScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.REPORT_SCREEN) }
-    val navigateToDiaryScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.DIARY_SCREEN) }
-    val navigateToSalesScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.SALES_SCREEN) }
+   // val navigateToDiaryScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.DIARY_SCREEN) }
+  //  val navigateToSalesScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.SALES_SCREEN) }
     val navigateToSettings: () -> Unit = { navigateToTopLevelScreen(AppDestinations.SETTING_SCREEN) }
 
     // แก้ไข Typo: ใช้ชื่อ Route ที่ถูกต้อง
