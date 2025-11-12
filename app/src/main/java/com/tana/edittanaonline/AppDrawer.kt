@@ -77,7 +77,7 @@ fun AppDrawer(
             icon = { Icon(Icons.Default.Receipt, contentDescription = "รายงานบิล") },
             selected = false,
             onClick = {
-                navController.navigate("report_screen") // Corrected route
+                navController.navigate("bill_screen") // Corrected route
                 scope.launch { drawerState.close() }
             }
         )

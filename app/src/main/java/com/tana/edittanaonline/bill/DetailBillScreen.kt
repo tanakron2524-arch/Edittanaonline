@@ -68,7 +68,7 @@ private fun summarizeProductsForStatus(bills: List<BillDisplayItem>): List<Summa
             productSummary.transactions.add(
                 ProductTransaction(
                     billId = bill.id,
-                    time = bill.dailyIndexTitle,
+                    time = item.formattedTime,
                     payment = bill.payment,
                     quantity = item.quantity,
                     value = item.unilineTotal
@@ -121,7 +121,7 @@ private fun DailyProductSummaryContent(summary: DailyBillSummary) {
     val currencyFormatter = remember { DecimalFormat("#,##0") }
 
     val groupedBills = remember(summary) { summary.items.groupBy { it.status } }
-    val statusOrder = listOf("ขาย", "ซื้อ", "จ่าย", "เงิน")
+    val statusOrder = listOf("เงิน", "ขาย", "จ่าย", "ซื้อ")
 
     // Pre-calculate the summarized products for each status and remember the result.
     val productsByStatus = remember(groupedBills) {
@@ -181,10 +181,10 @@ private fun DailyProductSummaryContent(summary: DailyBillSummary) {
 @Composable
 private fun StatusHeader(status: String, totalAmount: String) {
     val color = when (status) {
-        "ขาย" -> Color(0xFF00897B)
-        "ซื้อ" -> Color(0xFFE53935)
-        "จ่าย" -> Color(0xFFFB8C00)
         "เงิน" -> Color(0xFF039BE5)
+        "ขาย" -> Color(0xFF00897B)
+        "จ่าย" -> Color(0xFFFB8C00)
+        "ซื้อ" -> Color(0xFFE53935)
         else -> MaterialTheme.colorScheme.onSurface
     }
     Surface(shadowElevation = 2.dp) {

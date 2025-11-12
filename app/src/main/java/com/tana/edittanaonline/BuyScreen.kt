@@ -76,7 +76,6 @@ import com.tana.edittanaonline.forms.ProductFormDialog
 import com.tana.edittanaonline.forms.QuantityPriceNumpadDialog
 import com.tana.edittanaonline.forms.ThaiKeyboard
 import com.tana.edittanaonline.product.Product
-import com.tana.edittanaonline.product.ProductViewModel
 import com.tana.edittanaonline.setting.SettingViewModel
 import java.io.File
 import java.text.DecimalFormat
@@ -88,10 +87,10 @@ fun BuyScreen(
     onOpenDrawer: () -> Unit,
     settingViewModel: SettingViewModel = viewModel(factory = SettingViewModel.Factory) // Added
 ) {
-    val productViewModel: ProductViewModel = viewModel(factory = ProductViewModel.Factory)
+    val buyViewModel: BuyViewModel = viewModel(factory = BuyViewModel.Factory)
     val cartViewModel: CartViewModel = viewModel(factory = CartViewModel.Factory)
     val settingsUiState by settingViewModel.uiState.collectAsState() // Added
-    val productUiState by productViewModel.uiState.collectAsState()
+    val buyUiState by buyViewModel.uiState.collectAsState()
     val cartUiState by cartViewModel.uiState.collectAsState()
 
     var triggerCapture by remember { mutableStateOf(false) } // <--- สร้าง State "ไกปืน"
@@ -106,6 +105,7 @@ fun BuyScreen(
     var selectedPaymentMethodState by rememberSaveable { mutableStateOf("สด") }
     var isKeyboardVisible by rememberSaveable { mutableStateOf(false) }
     var showCaptureDialog by remember { mutableStateOf(false) }
+
     Scaffold { paddingValues ->
         Column(
             modifier = Modifier
@@ -125,10 +125,10 @@ fun BuyScreen(
                         .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
                 ) {
                     CategoryFilterBuy(
-                        categories = productUiState.uniqueGroups,
-                        selectedCategoryBuy = productUiState.selectedGroupBuy,
+                        categories = buyUiState.uniqueGroups,
+                        selectedCategoryBuy = buyUiState.selectedGroupBuy,
                         onCategorySelected = { category ->
-                            productViewModel.selectGroupBuy(category)
+                            buyViewModel.selectGroupBuy(category)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -165,7 +165,7 @@ fun BuyScreen(
                             text = searchQuery,
                             onTextChanged = { newText ->
                                 searchQuery = newText
-                                productViewModel.onSearchQueryChange(newText)
+                                buyViewModel.onSearchQueryChange(newText)
                             },
                             onConfirm = { /* No action needed */ }
                         )
@@ -174,19 +174,19 @@ fun BuyScreen(
 
                     Box(modifier = Modifier.weight(1f)) {
                         MyUiProductGrid(
-                            products = productUiState.displayedProducts,
+                            products = buyUiState.displayedProducts,
                             onProductClick = { productClicked ->
                                 selectedProductForNumpad = productClicked
                                 showNumpadDialog = true
                             },
                             onProductLongPress = { productToEdit ->
-                                productViewModel.onEditProductRequest(productToEdit)
+                                buyViewModel.onEditProductRequest(productToEdit)
                             }
                         )
 
                         FloatingActionButton(
                             onClick = {
-                                productViewModel.onEditProductRequest(null)
+                                buyViewModel.onEditProductRequest(null)
                             },
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
@@ -288,7 +288,7 @@ fun BuyScreen(
                     cartViewModel.addItemToCart(product, quantity, price, selectedCartTabIndex)
                     showNumpadDialog = false
                     searchQuery = ""
-                    productViewModel.onSearchQueryChange("")
+                    buyViewModel.onSearchQueryChange("")
                 }
             )
         }
@@ -365,15 +365,15 @@ fun BuyScreen(
         )
     }
 
-    if (productUiState.showEditProductDialog) {
+    if (buyUiState.showEditProductDialog) {
         ProductFormDialog(
-            productToEdit = productUiState.productToEdit,
-            availableCategories = productUiState.uniqueGroups,
-            onDismissRequest = { productViewModel.onDismissEditProductDialog() },
+            productToEdit = buyUiState.productToEdit,
+            availableCategories = buyUiState.uniqueGroups,
+            onDismissRequest = { buyViewModel.onDismissEditProductDialog() },
             onConfirmClick = { id, nickname, name, price, group, imageUrl ->
                 val priceDouble = price.toDoubleOrNull() ?: 0.0
-                productViewModel.upsertProduct(
-                    id = productUiState.productToEdit?.id,
+                buyViewModel.upsertProduct(
+                    id = buyUiState.productToEdit?.id,
                     nickname = nickname,
                     name = name,
                     price = priceDouble,
@@ -382,7 +382,7 @@ fun BuyScreen(
                     type = null
                 )
             },
-            onAddNewCategory = { productViewModel.addNewCategory(it) }
+            onAddNewCategory = { buyViewModel.addNewCategory(it) }
         )
     }
 }

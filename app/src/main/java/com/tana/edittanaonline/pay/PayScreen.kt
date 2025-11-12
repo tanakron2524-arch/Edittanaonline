@@ -257,7 +257,7 @@ fun PayScreen(
                 Column(
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-                        .padding(16.dp)
+                        .padding(2.dp)
                         .widthIn(max = 460.dp)
                         .verticalScroll(rememberScrollState())
                 ) {

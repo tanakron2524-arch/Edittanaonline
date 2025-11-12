@@ -30,7 +30,7 @@ object AppDestinations {
     const val SETTING_SCREEN = "setting_screen"
     const val SALES_SCREEN = "sales_screen"
     const val PRODUCT_SCREEN = "product_screen"
-    const val REPORT_SCREEN = "report_screen"
+    const val BILL_SCREEN = "bill_screen"
     const val PAY_SCREEN = "money_screen"
     const val DIARY_SCREEN = "diary"
     const val REPORT_DETAIL_SCREEN = "report_detail"
@@ -58,15 +58,15 @@ class AppNavigationActions(private val navController: NavHostController) {
     val navigateToBuyScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.BUY_SCREEN) }
     val navigateToProductScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.PRODUCT_SCREEN) }
     val navigateToPayScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.PAY_SCREEN) }
-    val navigateToReportBillScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.REPORT_SCREEN) }
+    val navigateToReportBillScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.BILL_SCREEN) }
    // val navigateToDiaryScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.DIARY_SCREEN) }
   //  val navigateToSalesScreen: () -> Unit = { navigateToTopLevelScreen(AppDestinations.SALES_SCREEN) }
     val navigateToSettings: () -> Unit = { navigateToTopLevelScreen(AppDestinations.SETTING_SCREEN) }
 
     // แก้ไข Typo: ใช้ชื่อ Route ที่ถูกต้อง
-    val navigateToDiaryDetail: (String) -> Unit = { date ->
-        navController.navigate("${AppDestinations.REPORT_DETAIL_SCREEN}/${date}")
-    }
+    //val navigateToDiaryDetail: (String) -> Unit = { date ->
+      //  navController.navigate("${AppDestinations.REPORT_DETAIL_SCREEN}/${date}")
+    //}
 }
 
 @Composable
@@ -101,7 +101,7 @@ fun AppNavigation() {
             composable(AppDestinations.PAY_SCREEN) {
                 PayScreen(onNavigateUp = navigationActions.navigateUp)
             }
-            composable(AppDestinations.REPORT_SCREEN) {
+            composable(AppDestinations.BILL_SCREEN) {
                 BillScreen(onNavigateUp = navigationActions.navigateUp)
             }
 

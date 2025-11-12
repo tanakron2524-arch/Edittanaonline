@@ -127,7 +127,7 @@ class CartViewModel(private val billsRepository: BillsRepository, private val ap
             return
         }
 
-        val priceForBill =if( type=="จ่าย" ||  type=="ซื้อ") -quantity  else quantity
+        val priceForBill = quantity
         val quantityForBill = 1.0
 
         val tempCartItem = CartItem(
@@ -144,7 +144,7 @@ class CartViewModel(private val billsRepository: BillsRepository, private val ap
             note = note,
             paymentMethod = paymentMethod,
             itemsToSave = listOf(tempCartItem), // Save just this one item
-            totalToSave = tempCartItem.total,
+            totalToSave = priceForBill,
             cartIndexToClear = null // Don't clear a main cart
         )
         val message = "บันทึก '$type' - ${product.name} ยอด ${tempCartItem.total} บาท สำเร็จ"
@@ -204,10 +204,10 @@ class CartViewModel(private val billsRepository: BillsRepository, private val ap
         }
     }
     private fun saveAndPrintCart(
-        type: String, 
-        note: String, 
-        paymentMethod: String, 
-        itemsToSave: List<CartItem>, 
+        type: String,
+        note: String,
+        paymentMethod: String,
+        itemsToSave: List<CartItem>,
         totalToSave: Double,
         cartIndexToClear: Int?
     ) {
@@ -249,12 +249,12 @@ class CartViewModel(private val billsRepository: BillsRepository, private val ap
                         price = cartItem.price,
                         quantity = cartItem.quantity,
                         timestamp = currentTime,
-                        lineTotal = if (type == "จ่าย" || type == "ซื้อ") -cartItem.total else cartItem.total
+                        lineTotal = cartItem.total
                     )
                 }
-                
+
                 val savedBillId = billsRepository.insertBill(newBill, billItems)
-                
+
                 val shouldAutoPrint = settingsManager.getAutoPrint()
                 if (shouldAutoPrint && type.equals("ซื้อ", ignoreCase = true)) {
                      if (savedBillId.isNotBlank()) {

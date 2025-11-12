@@ -35,6 +35,9 @@ class BillViewModel(private val billsRepository: BillsRepository, private val ap
         DateTimeFormatter.ofPattern("dd/MM/yy HH:mm", Locale.forLanguageTag("th"))
             .withChronology(ThaiBuddhistChronology.INSTANCE) // <--- เพิ่มบรรทัดนี้
 
+    private val timeFormatter=
+        DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("th"))
+            .withZone(ZoneId.systemDefault())
 
 
     private val currencyFormatter = DecimalFormat("#,##0.#")
@@ -76,10 +79,10 @@ class BillViewModel(private val billsRepository: BillsRepository, private val ap
                 totalSell = totalSell,
                 totalSpend = totalSpend,
                 totalCash = totalCash,
-                formattedTotalBuy = currencyFormatter.format(abs(totalBuy)),
-                formattedTotalSell = currencyFormatter.format(abs(totalSell)),
-                formattedTotalSpend = currencyFormatter.format(abs(totalSpend)),
-                formattedTotalCash = currencyFormatter.format(abs(totalCash))
+                formattedTotalBuy = currencyFormatter.format(totalBuy),
+                formattedTotalSell = currencyFormatter.format(totalSell),
+                formattedTotalSpend = currencyFormatter.format(totalSpend),
+                formattedTotalCash = currencyFormatter.format(totalCash)
             )
         }
 
@@ -105,13 +108,14 @@ class BillViewModel(private val billsRepository: BillsRepository, private val ap
             formattedFullDate = localDate.format(thaiDateHeaderFormatter),
             receiptFormattedDateTime = zonedDateTime.format(receiptDateTimeFormatter),
             itemsInBill = billWithItems.items.map {
+                val itemInstant = Instant.ofEpochMilli(it.timestamp)
                 BillItemDetail(
                     productId = it.itemId,
                     productName = it.name,
                     quantity = it.quantity,
                     unitPrice = it.price,
-                    unilineTotal = it.lineTotal
-
+                    unilineTotal = it.lineTotal,
+                    formattedTime = timeFormatter.format(itemInstant)
                     // --- เพิ่ม 3 บรรทัดนี้เข้าไป เพื่อส่งค่าให้ครบ ---
                               )
             }
@@ -161,7 +165,8 @@ data class BillItemDetail(
     val productName: String,
     val quantity: Double,
     val unitPrice: Double,
-    val unilineTotal: Double
+    val unilineTotal: Double,
+    val formattedTime: String
 
 )
 

@@ -63,6 +63,7 @@ import com.tana.edittanaonline.CartViewModel
 import com.tana.edittanaonline.setting.SettingViewModel
 import com.tana.edittanaonline.ui.theme.fabColorBlue
 import com.tana.edittanaonline.ui.theme.fabColorGreen
+import com.tana.edittanaonline.ui.theme.fabColorOrange
 import java.text.DecimalFormat
 import java.time.LocalDate
 import java.time.YearMonth
@@ -92,7 +93,7 @@ fun BillScreen(
     // --- New States for Monthly Summary and Picker ---
     var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
     var showMonthPicker by remember { mutableStateOf(false) }
-    val monthYearFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("th")) }
+    val monthYearFormatter = remember { DateTimeFormatter.ofPattern("MMM yy", Locale.forLanguageTag("th")) }
     val currencyFormatter = remember { DecimalFormat("#,##0") }
     val percentFormatter = remember { DecimalFormat("##0.00").apply { positiveSuffix = "%" } }
 
@@ -153,8 +154,8 @@ fun BillScreen(
                     Column(modifier = Modifier.padding(end = 16.dp), horizontalAlignment = Alignment.End) {
                         // --- Monthly Summary Row ---
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("ซื้อ: ${monthlyTotals.buy}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
                             Text("ขาย: ${monthlyTotals.sell}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF00897B), fontWeight = FontWeight.SemiBold)
-                            Text("ซื้อ: ${monthlyTotals.buy}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE53935), fontWeight = FontWeight.SemiBold)
                             Text("จ่าย: ${monthlyTotals.spend}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFB8C00), fontWeight = FontWeight.SemiBold)
                             Text("%: ${monthlyTotals.profit}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         }
@@ -393,7 +394,7 @@ private fun BillDetailDialog(
                                 fontFamily = FontFamily.Monospace
                             )
                             Text(
-                                text = totalFormatter.format(item.quantity * item.unitPrice),
+                                text = totalFormatter.format(abs(item.unilineTotal)),
                                 modifier = Modifier.width(70.dp),
                                 textAlign = TextAlign.End,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -555,7 +556,7 @@ private fun DateHeaderUi(
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = "[ขาย : ${formattedTotalSell}]", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = fabColorGreen)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "[จ่าย : ${formattedTotalSpend}]", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = Red)
+            Text(text = "[จ่าย : ${formattedTotalSpend}]", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = Color(0xFFFB8C00))
 
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = "[คงเหลือ : ${formattedTotalCash}]", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = fabColorBlue)
